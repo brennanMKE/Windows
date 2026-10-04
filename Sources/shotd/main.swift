@@ -56,6 +56,60 @@ func log(_ message: String) {
     FileHandle.standardError.write("\(stamp) shotd: \(message)\n".data(using: .utf8)!)
 }
 
+// --- the locked screen ---
+//
+// This is the one failure mode that lies about itself. When the display sleeps,
+// loginwindow raises a full-screen shield and EVERY application window leaves
+// the on-screen list. A capture request then fails with "no matching window",
+// which reads as "that app is not running" -- when in fact the app is fine and
+// the screen is merely covered.
+//
+// Measured on joe 2026-10-04 with displaysleep=20: the on-screen list collapsed
+// to com.apple.loginwindow plus a window titled "Display 1 Shield", and the Dock
+// had vanished from it entirely.
+
+func screenIsLocked() -> Bool {
+    if let dict = CGSessionCopyCurrentDictionary() as? [String: Any],
+       let locked = dict["CGSSessionScreenIsLocked"] as? Bool, locked {
+        return true
+    }
+    // Belt and braces, and the signal actually observed: CGSSessionScreenIsLocked
+    // is documented nowhere and its behaviour has shifted between releases, but
+    // the shield window is right there in the list either way. No
+    // excludeDesktopElements here -- the shield may well be one.
+    guard let raw = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID)
+            as? [[String: Any]] else { return false }
+    return raw.contains { (($0[kCGWindowName as String] as? String) ?? "").hasSuffix("Shield") }
+}
+
+// `caffeinate -u` asserts USER activity, which is what dismisses the shield --
+// it is not merely a sleep inhibitor like a bare `caffeinate`. This works only
+// because these machines do not require a password on wake; where one is
+// required, nothing a daemon can do will clear the lock, and saying so plainly
+// is the whole point of the return value.
+func wakeScreen() -> Bool {
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: "/usr/bin/caffeinate")
+    p.arguments = ["-u", "-t", "2"]
+    do { try p.run() } catch {
+        log("could not run caffeinate: \(error)")
+        return false
+    }
+    // Poll rather than sleep a fixed amount: the unlock took well under a
+    // second on an M1, but the shield is torn down asynchronously and a fixed
+    // wait is either too short on a busy machine or wasted on an idle one.
+    for _ in 0..<40 {
+        Thread.sleep(forTimeInterval: 0.25)
+        if !screenIsLocked() {
+            // Let the Window Server finish re-compositing before anything is
+            // listed or imaged, or the capture catches a half-drawn window.
+            Thread.sleep(forTimeInterval: 0.5)
+            return true
+        }
+    }
+    return false
+}
+
 func listWindows() -> [WindowInfo] {
     let opts: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
     guard let raw = CGWindowListCopyWindowInfo(opts, kCGNullWindowID) as? [[String: Any]] else {
@@ -149,10 +203,29 @@ func handle(_ requestURL: URL) {
     }
 
     let op = (req["op"] as? String) ?? "capture"
+
+    // Wake BEFORE listing. A list taken through the shield contains nothing but
+    // the shield, so every decision made from it -- which window matches, which
+    // is largest -- is made on the wrong data.
+    var wokeScreen = false
+    if screenIsLocked() {
+        wokeScreen = wakeScreen()
+        log("screen was locked; wake \(wokeScreen ? "succeeded" : "FAILED")")
+        if !wokeScreen {
+            respond(id, ["ok": false,
+                         "error": "screen is locked and waking it did not clear the lock; "
+                                + "it needs unlocking at the machine, or Lock Screen is "
+                                + "set to require a password",
+                         "screenLocked": true])
+            return
+        }
+    }
+
     let windows = listWindows()
 
     if op == "list" {
-        respond(id, ["ok": true, "op": "list", "windows": encode(windows)])
+        respond(id, ["ok": true, "op": "list", "windows": encode(windows),
+                     "wokeScreen": wokeScreen])
         log("list -> \(windows.count) windows")
         return
     }
@@ -196,7 +269,7 @@ func handle(_ requestURL: URL) {
         let bytes = (attrs?[.size] as? Int) ?? 0
         respond(id, ["ok": true, "op": "capture", "path": out.path,
                      "bytes": bytes, "window": encode(target),
-                     "matched": candidates.count])
+                     "matched": candidates.count, "wokeScreen": wokeScreen])
         log("capture -> \(target.bundleID) window \(target.windowID) -> \(out.lastPathComponent)")
     } catch {
         respond(id, ["ok": false, "error": "\(error)", "window": encode(target)])
@@ -225,6 +298,10 @@ for dir in [requestsDir, shotsDir] {
 if CommandLine.arguments.contains("--selftest") {
     // Proves the grant without needing a request round trip. Run this straight
     // after granting Screen Recording, from the console on this machine.
+    if screenIsLocked() {
+        print("screen is locked; waking it first")
+        if !wakeScreen() { print("FAILED: could not clear the lock"); exit(1) }
+    }
     let ws = listWindows()
     print("windows on screen: \(ws.count)")
     guard let first = ws.first else { print("no windows to capture"); exit(1) }
