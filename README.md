@@ -12,13 +12,13 @@ Two macOS command-line tools built from one Swift package:
 - Filter by bundle identifier (`--bundle-id`) or app name (`--app-name`)
 - Tab-separated output (default) for easy parsing with grep and other CLI tools
 - JSON output format with `--json` flag
-- No external dependencies beyond standard macOS APIs
+- One third-party dependency, [swift-argument-parser](https://github.com/apple/swift-argument-parser); everything else is standard macOS APIs
 - Fast and minimal resource footprint
 
 ## Prerequisites
 
-- macOS 10.13 or later
-- Swift 5.8+ (or Xcode command line tools)
+- macOS 26 or later
+- Swift 6.2 or later (Xcode 26 or its command line tools)
 
 Install Xcode command line tools if needed:
 
@@ -280,7 +280,7 @@ Clone the repository and build:
 swift build -c release
 ```
 
-Run tests (if available):
+Run the tests:
 
 ```bash
 swift test
@@ -300,4 +300,6 @@ The tool uses native macOS APIs:
 `shotd` uses the same two APIs to resolve a window, then shells out to
 `/usr/sbin/screencapture -l <windowID> -o -x` for the image itself.
 
-This approach requires no third-party dependencies and works directly with macOS native interfaces.
+`windows` parses its command line with
+[swift-argument-parser](https://github.com/apple/swift-argument-parser), the only
+third-party dependency. `shotd` has none.

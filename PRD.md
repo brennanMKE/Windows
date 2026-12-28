@@ -6,7 +6,7 @@ A command-line tool for macOS that lists all visible windows with their process 
 ## Objectives
 - Provide a lightweight, native macOS CLI tool for querying window information
 - Enable automation and scripting around macOS window management
-- No external dependencies beyond standard macOS APIs
+- No third-party dependencies except swift-argument-parser, for the command line
 
 ## Core Features
 
@@ -34,23 +34,31 @@ WindowID    PID    BundleID              AppName    Title
 **Requirements:**
 - CoreGraphics (Quartz Window Services) for window enumeration
 - AppKit `NSRunningApplication` for PID-to-bundle-ID mapping
-- No third-party dependencies
+- No third-party dependency for window data
+
+### Feature 3: JSON Output
+**Requirements:**
+- `--json` prints the same windows as a JSON array
+- Each window also has its layer and bounds, when the window server reports them
+
+### Feature 4: Filtering
+**Requirements:**
+- `--bundle-id` lists only windows owned by that bundle identifier
+- `--app-name` lists only windows owned by that app name, ignoring case
 
 ## Technical Specifications
 
 ### Implementation Language
-- Swift (single file executable)
-- Compiled with `swiftc`
+- Swift 6.2 or later, as a Swift package
+- Built with `swift build`
+- The `windows` target handles the command line; the `WindowKit` library reads, filters and formats the windows
 
-### Required Imports
-```swift
-import Foundation
-import CoreGraphics
-import AppKit
-```
+### Dependencies
+- Foundation, CoreGraphics and AppKit
+- swift-argument-parser, used only by the `windows` target
 
 ### Error Handling
-- Exit with error code 1 if window list retrieval fails
+- Exit with error code 1 if window list retrieval or JSON encoding fails
 - Handle missing bundle IDs gracefully (display `<none>`)
 - Handle missing titles gracefully (display empty string)
 
@@ -67,19 +75,15 @@ import AppKit
 - [ ] Output is easily parseable (tab-separated)
 
 ## Future Enhancements (Not in Initial Release)
-- JSON output format
-- Filtering by bundle ID
-- Filtering by visible windows only
 - Sorting options (by app, by PID, etc.)
-- Integration with `screencapture` for automated screenshots
-- Man page/help documentation
+- Man page
 
 ## Constraints & Notes
 - **Permissions:** Window title access may be restricted without Screen Recording permission
-- **Compatibility:** macOS 10.13+ (AppKit + CoreGraphics availability)
+- **Compatibility:** macOS 26 or later, as `Package.swift` requires
 - **Limitations:** Some system windows (Dock, WindowServer, Notification Center) may return `<none>` for bundle ID
 
 ## Deliverables
-1. `listwindows.swift` - Source code
-2. `listwindows` - Compiled executable
+1. `Sources/Windows` and `Sources/WindowKit` - Source code
+2. `windows` - Compiled executable
 3. `README.md` - Build and usage instructions
