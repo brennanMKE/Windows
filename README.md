@@ -244,6 +244,9 @@ The default text output is tab-separated with the following columns:
 | AppName  | Human-readable application name    |
 | Title    | Window title text                  |
 
+Each window is exactly one line. A tab or line break inside a field is printed
+as a space; `--json` keeps the original text.
+
 ## Notes
 
 - Some system windows (Dock, WindowServer, Notification Center) may have `<none>` as the bundle ID

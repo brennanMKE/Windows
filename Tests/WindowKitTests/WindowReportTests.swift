@@ -9,6 +9,31 @@ import Testing
             == "WindowID\tPID\tBundleID\tAppName\tTitle\n7\t42\tcom.example.app\tExample\tDocument")
     }
 
+    @Test(arguments: ["\t", "\n", "\r", "\u{0B}", "\u{0C}", "\u{85}", "\u{2028}", "\u{2029}"])
+    func textReplacesATabOrLineBreakWithASpace(_ separator: String) {
+        let messy = window(id: 7, pid: 42, bundleID: "com.example\(separator)app",
+                           appName: "Exam\(separator)ple", title: "\(separator)Two\(separator)parts")
+        #expect(WindowReport.text([messy])
+            == "WindowID\tPID\tBundleID\tAppName\tTitle\n7\t42\tcom.example app\tExam ple\t Two parts")
+    }
+
+    @Test func textReplacesEachCharacterOfARun() {
+        let line = WindowReport.text([window(id: 7, pid: 42, title: "a\r\nb\t\tc")]).split(separator: "\n").last
+        #expect(line == "7\t42\tcom.example.app\tExample\ta  b  c")
+    }
+
+    @Test func textKeepsOtherCharacters() {
+        let title = "Café — 日本語 👩‍👩‍👧 \"quoted\" a/b  c"
+        #expect(WindowReport.text([window(title: title)]).hasSuffix("\tExample\t\(title)"))
+    }
+
+    @Test func jsonKeepsTabsAndLineBreaks() throws {
+        let title = "a\tb\nc\r\nd\u{2028}e"
+        let text = try WindowReport.json([window(title: title)])
+        let array = try #require(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [NSDictionary])
+        #expect(array.first?["title"] as? String == title)
+    }
+
     @Test func jsonHasTheExpectedFields() throws {
         let text = try WindowReport.json([window(id: 7, pid: 42)])
         let array = try #require(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [NSDictionary])
