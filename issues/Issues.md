@@ -250,6 +250,8 @@ Status flow: `open` → `in-progress` → `resolved`. **Never set `closed`** —
 - Unit tests: `swift test`. There are none until 0001 lands, and a run with zero tests is a failure.
 - Prompt and UI scenarios: `scripts/verify.sh`, from 0015. They run only in a disposable VM clone.
 - **Never trigger a permission prompt, lock the screen, or run UI tests on the host Mac.** Never change the shared VM image.
+- Do not reset privacy permissions, change SIP, or replace `~/bin/windows` on the host. Homelab's `dialog-watch` depends on that binary.
+- Never answer a prompt automatically outside the VM.
 - Do not install or restart `shotd` on any Mac as part of an issue. That is a separate step for the user.
 - This repository is public. Keep personal data, private host addresses and secrets out of issues and fixtures.
 
