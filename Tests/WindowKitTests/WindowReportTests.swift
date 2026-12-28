@@ -41,6 +41,35 @@ import Testing
                            "appName": "Example", "title": "Document"]])
     }
 
+    @Test func jsonReportsLayerAndBounds() throws {
+        let text = try WindowReport.json([
+            window(id: 7, pid: 42, layer: 25, bounds: WindowBounds(x: -1200, y: 25.5, width: 800, height: 600)),
+        ])
+        #expect(text == """
+            [
+              {
+                "appName" : "Example",
+                "bounds" : {
+                  "height" : 600,
+                  "width" : 800,
+                  "x" : -1200,
+                  "y" : 25.5
+                },
+                "bundleID" : "com.example.app",
+                "layer" : 25,
+                "pid" : 42,
+                "title" : "Document",
+                "windowID" : 7
+              }
+            ]
+            """)
+    }
+
+    @Test func textDoesNotReportLayerOrBounds() {
+        let bounds = WindowBounds(x: 1, y: 2, width: 800, height: 600)
+        #expect(WindowReport.text([window(layer: 25, bounds: bounds)]) == WindowReport.text([window()]))
+    }
+
     /// Another tool matches this text, so the spacing, the escaped slash and the
     /// key order are all part of the interface.
     @Test func jsonTextIsExact() throws {

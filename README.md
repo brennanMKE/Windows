@@ -106,7 +106,14 @@ Output:
 [
   {
     "appName" : "Safari",
+    "bounds" : {
+      "height" : 900,
+      "width" : 1440,
+      "x" : 0,
+      "y" : 25
+    },
     "bundleID" : "com.apple.Safari",
+    "layer" : 0,
     "pid" : 5521,
     "title" : "OpenAI",
     "windowID" : 12345
@@ -114,6 +121,10 @@ Output:
   ...
 ]
 ```
+
+`layer` is the window level: 0 for ordinary windows, higher for windows kept in
+front of them, and negative for those behind them, such as the desktop. `bounds` is in points from the top left corner of the main
+display. Either one is left out if the window server does not report it.
 
 ### Using jq with JSON Output
 

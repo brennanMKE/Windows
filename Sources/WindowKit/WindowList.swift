@@ -59,7 +59,9 @@ public enum WindowList {
                 title: (w[kCGWindowName as String] as? String) ?? "",
                 width: width,
                 height: height,
-                onScreen: (w[kCGWindowIsOnscreen as String] as? Bool) ?? false
+                onScreen: (w[kCGWindowIsOnscreen as String] as? Bool) ?? false,
+                layer: w[kCGWindowLayer as String] as? Int,
+                bounds: exactBounds(bounds)
             ))
         }
         guard options.sortsLargestFirst else { return out }
@@ -81,6 +83,15 @@ public enum WindowList {
 
     private static func wholePoints(_ value: Any?) -> Int {
         Int(exactly: ((value as? Double) ?? 0).rounded(.towardZero)) ?? 0
+    }
+
+    /// Nil unless all four numbers are there. JSON has no infinity or NaN, so one
+    /// of those would make the whole report fail.
+    private static func exactBounds(_ raw: [String: Any]) -> WindowBounds? {
+        guard let x = raw["X"] as? Double, let y = raw["Y"] as? Double,
+              let width = raw["Width"] as? Double, let height = raw["Height"] as? Double,
+              [x, y, width, height].allSatisfy(\.isFinite) else { return nil }
+        return WindowBounds(x: x, y: y, width: width, height: height)
     }
 
     // MARK: - Live

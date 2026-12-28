@@ -110,8 +110,11 @@ import Testing
 }
 
 @Suite struct ShotResponseTests {
+    /// The layer and bounds are for `windows --json` only.
     @Test func windowHasTheProtocolFields() throws {
-        let data = try ShotResponse.data(["ok": true, "window": ShotResponse.fields(window(id: 7, pid: 42))])
+        let target = window(id: 7, pid: 42, layer: 25,
+                            bounds: WindowBounds(x: 1, y: 2, width: 800, height: 600))
+        let data = try ShotResponse.data(["ok": true, "window": ShotResponse.fields(target)])
         #expect(String(decoding: data, as: UTF8.self) == """
             {
               "ok" : true,

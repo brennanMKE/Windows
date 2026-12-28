@@ -30,13 +30,19 @@ public enum WindowReport {
     }
 
     /// One window as `windows --json` reports it. The property names are the
-    /// field names.
+    /// field names. `layer` and `bounds` are left out when they are not known.
     private struct Entry: Encodable {
         var windowID: UInt32
         var pid: Int32
         var bundleID: String
         var appName: String
         var title: String
+        var layer: Int?
+        var bounds: Bounds?
+
+        struct Bounds: Encodable {
+            var x, y, width, height: Double
+        }
 
         init(_ w: WindowInfo) {
             windowID = w.windowID
@@ -44,6 +50,8 @@ public enum WindowReport {
             bundleID = w.bundleID
             appName = w.appName
             title = w.title
+            layer = w.layer
+            bounds = w.bounds.map { Bounds(x: $0.x, y: $0.y, width: $0.width, height: $0.height) }
         }
     }
 }

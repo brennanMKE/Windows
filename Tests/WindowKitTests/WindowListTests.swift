@@ -7,11 +7,24 @@ import Testing
     private let example = AppIdentity(bundleID: "com.example.app", localizedName: "Localized")
 
     @Test func parsesEveryField() {
-        let out = WindowList.parse([rawWindow(id: 7, pid: 42, width: 800.9, height: 600)],
+        let out = WindowList.parse([rawWindow(id: 7, pid: 42, x: -1200, y: 25.5, width: 800.9, height: 600, layer: 3)],
                                    options: .everything) { pid in
             pid == 42 ? example : nil
         }
-        #expect(out == [window(id: 7, pid: 42)])
+        #expect(out == [window(id: 7, pid: 42, layer: 3,
+                               bounds: WindowBounds(x: -1200, y: 25.5, width: 800.9, height: 600))])
+    }
+
+    @Test func aWindowWithoutLayerOrBoundsIsKept() {
+        var noBounds = rawWindow(id: 1, layer: nil)
+        noBounds[kCGWindowBounds as String] = nil
+        var partial = rawWindow(id: 2)
+        partial[kCGWindowBounds as String] = ["Width": NSNumber(value: 800.0), "Height": NSNumber(value: 600.0)]
+        let infinite = rawWindow(id: 3, x: .infinity)
+        let out = WindowList.parse([noBounds, partial, infinite], options: .everything) { _ in example }
+        #expect(out.map(\.windowID) == [1, 2, 3])
+        #expect(out.map(\.layer) == [nil, 0, 0])
+        #expect(out.map(\.bounds) == [nil, nil, nil])
     }
 
     @Test func skipsEntriesWithoutNumberOrPID() {
