@@ -41,6 +41,23 @@ import Testing
                            "appName": "Example", "title": "Document"]])
     }
 
+    /// Another tool matches this text, so the spacing, the escaped slash and the
+    /// key order are all part of the interface.
+    @Test func jsonTextIsExact() throws {
+        #expect(try WindowReport.json([window(id: 7, pid: 42, title: #"a/b "c" é"#)]) == #"""
+            [
+              {
+                "appName" : "Example",
+                "bundleID" : "com.example.app",
+                "pid" : 42,
+                "title" : "a\/b \"c\" é",
+                "windowID" : 7
+              }
+            ]
+            """#)
+        #expect(try WindowReport.json([]) == "[\n\n]")
+    }
+
     /// Another tool matches this text without parsing the JSON.
     @Test func jsonKeepsTheSpacingOtherToolsMatch() throws {
         let lines = try WindowReport.json([window()]).split(separator: "\n").map(String.init)

@@ -26,7 +26,8 @@ struct Windows: ParsableCommand {
         let windows = WindowList.filter(all, bundleID: bundleID, appName: appName)
 
         if json {
-            if let text = try? WindowReport.json(windows) { print(text) }
+            // An error thrown here is printed to stderr, and the exit code is 1.
+            print(try WindowReport.json(windows))
         } else {
             print(WindowReport.text(windows))
         }

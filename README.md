@@ -105,11 +105,11 @@ Output:
 ```json
 [
   {
-    "windowID" : 12345,
-    "pid" : 5521,
-    "bundleID" : "com.apple.Safari",
     "appName" : "Safari",
-    "title" : "OpenAI"
+    "bundleID" : "com.apple.Safari",
+    "pid" : 5521,
+    "title" : "OpenAI",
+    "windowID" : 12345
   },
   ...
 ]

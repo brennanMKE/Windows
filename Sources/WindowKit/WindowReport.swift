@@ -22,17 +22,28 @@ public enum WindowReport {
 
     /// Pretty-printed JSON. Other scripts match its text, including the ` : `
     /// between a key and its value, so the formatting is part of the interface.
+    /// Keys are sorted, so the same windows always give the same text.
     public static func json(_ windows: [WindowInfo]) throws -> String {
-        let array = windows.map { w in
-            [
-                "windowID": w.windowID,
-                "pid": w.pid,
-                "bundleID": w.bundleID,
-                "appName": w.appName,
-                "title": w.title,
-            ] as [String: Any]
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return String(decoding: try encoder.encode(windows.map(Entry.init)), as: UTF8.self)
+    }
+
+    /// One window as `windows --json` reports it. The property names are the
+    /// field names.
+    private struct Entry: Encodable {
+        var windowID: UInt32
+        var pid: Int32
+        var bundleID: String
+        var appName: String
+        var title: String
+
+        init(_ w: WindowInfo) {
+            windowID = w.windowID
+            pid = w.pid
+            bundleID = w.bundleID
+            appName = w.appName
+            title = w.title
         }
-        let data = try JSONSerialization.data(withJSONObject: array, options: .prettyPrinted)
-        return String(decoding: data, as: UTF8.self)
     }
 }
