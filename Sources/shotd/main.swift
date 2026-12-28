@@ -196,14 +196,9 @@ if CommandLine.arguments.contains("--selftest") {
 }
 
 log("started; watching \(requestsDir.path)")
-var sweepCounter = 0
+var loop = RequestLoop(directory: requestsDir, passesPerSweep: 600,  // ~every 5 min
+                       handle: handle, sweep: sweepOldShots)
 while true {
-    if let items = try? FileManager.default.contentsOfDirectory(atPath: requestsDir.path) {
-        for name in items.sorted() where name.hasSuffix(".json") && !name.hasSuffix(".response.json") {
-            handle(requestsDir.appendingPathComponent(name))
-        }
-    }
-    sweepCounter += 1
-    if sweepCounter >= 600 { sweepOldShots(); sweepCounter = 0 }  // ~every 5 min
+    loop.pass()
     Thread.sleep(forTimeInterval: 0.5)
 }
