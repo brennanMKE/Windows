@@ -197,7 +197,7 @@ read a half-written file.
 ```
 request   ~/.shotd/requests/<id>.json            {"op":"list"}
                                                  {"op":"capture","bundleID":"..."}
-response  ~/.shotd/requests/<id>.response.json
+response  ~/.shotd/requests/<id>.response.json   (swept after 24h if not collected)
 images    ~/.shotd/shots/<id>.png                (swept after 24h)
 ```
 

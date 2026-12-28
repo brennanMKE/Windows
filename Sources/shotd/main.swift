@@ -35,9 +35,10 @@ let root = home.appendingPathComponent(".shotd")
 let requestsDir = root.appendingPathComponent("requests")
 let shotsDir = root.appendingPathComponent("shots")
 
-// Images are evidence, not archives. Anything older than this is swept on each
-// pass so a long-running agent cannot fill the boot disk.
-let shotRetention: TimeInterval = 24 * 60 * 60
+// Images are evidence, not archives. Anything older than this is swept about
+// every 5 minutes so a long-running agent cannot fill the boot disk. The same
+// goes for responses nobody collected, which contain window titles.
+let retention: TimeInterval = 24 * 60 * 60
 
 func log(_ message: String) {
     let stamp = ISO8601DateFormatter().string(from: Date())
@@ -159,8 +160,10 @@ func handle(_ requestURL: URL) {
     }
 }
 
-func sweepOldShots() {
-    FileSweep.removeItems(in: shotsDir, modifiedBefore: Date().addingTimeInterval(-shotRetention))
+func sweepOldFiles() {
+    let cutoff = Date().addingTimeInterval(-retention)
+    FileSweep.removeItems(in: shotsDir, modifiedBefore: cutoff)
+    FileSweep.removeLeftovers(inRequests: requestsDir, modifiedBefore: cutoff)
 }
 
 // --- main ---
@@ -196,7 +199,7 @@ if CommandLine.arguments.contains("--selftest") {
 
 log("started; watching \(requestsDir.path)")
 var loop = RequestLoop(directory: requestsDir, passesPerSweep: 600,  // ~every 5 min
-                       handle: handle, sweep: sweepOldShots)
+                       handle: handle, sweep: sweepOldFiles)
 while true {
     loop.pass()
     Thread.sleep(forTimeInterval: 0.5)

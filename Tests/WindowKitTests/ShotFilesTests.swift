@@ -96,17 +96,37 @@ import Testing
 }
 
 @Suite struct FileSweepTests {
+    private let now = Date()
+
+    private func write(_ name: String, age: TimeInterval, in dir: URL) throws {
+        let file = dir.appendingPathComponent(name)
+        try Data().write(to: file)
+        try FileManager.default.setAttributes(
+            [.modificationDate: now.addingTimeInterval(-age)], ofItemAtPath: file.path)
+    }
+
+    private func names(in dir: URL) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted()
+    }
+
     @Test func removesOnlyOldItems() throws {
         try withTemporaryDirectory { dir in
-            let now = Date()
-            for (name, age) in [("old.png", 7200.0), ("new.png", 60.0)] {
-                let file = dir.appendingPathComponent(name)
-                try Data().write(to: file)
-                try FileManager.default.setAttributes(
-                    [.modificationDate: now.addingTimeInterval(-age)], ofItemAtPath: file.path)
-            }
+            try write("old.png", age: 7200, in: dir)
+            try write("new.png", age: 60, in: dir)
             FileSweep.removeItems(in: dir, modifiedBefore: now.addingTimeInterval(-3600))
-            #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path) == ["new.png"])
+            #expect(try names(in: dir) == ["new.png"])
+        }
+    }
+
+    @Test func removesOldLeftoversButNeverPendingRequests() throws {
+        try withTemporaryDirectory { dir in
+            for kind in ["json", "json.tmp", "response.json", "response.json.tmp"] {
+                try write("old.\(kind)", age: 7200, in: dir)
+                try write("new.\(kind)", age: 60, in: dir)
+            }
+            FileSweep.removeLeftovers(inRequests: dir, modifiedBefore: now.addingTimeInterval(-3600))
+            #expect(try names(in: dir) == ["new.json", "new.json.tmp", "new.response.json",
+                                           "new.response.json.tmp", "old.json"])
         }
     }
 }
