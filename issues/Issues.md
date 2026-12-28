@@ -153,6 +153,9 @@ Every issue has a `**Milestone**` row and, where needed, a `Blocked by` line und
 | M3 — VM test loop | 0013, 0014, 0015 |
 | M4 — Mock prompts and fixtures | 0016, 0017, 0018, 0019, 0020 |
 | M5 — Prompt detection | 0021, 0022, 0023, 0024, 0025, 0026 |
+| M6 — Research: answering prompts with approval | 0027, 0028, 0029 |
+
+M6 is research only and starts after M5. Do not pick up its issues without the user's go-ahead.
 
 A bug found while working a milestone is filed in that milestone. Update this table when filing.
 
