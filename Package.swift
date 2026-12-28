@@ -15,6 +15,7 @@ let package = Package(
         .executableTarget(
             name: "windows",
             dependencies: [
+                "WindowKit",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ]
         ),
@@ -22,7 +23,18 @@ let package = Package(
         // runs as a LaunchAgent inside the Aqua session so it can hold the
         // Screen Recording grant that an SSH session can never have.
         .executableTarget(
-            name: "shotd"
+            name: "shotd",
+            dependencies: ["WindowKit"]
+        ),
+        // Everything the two tools share, and every decision worth testing.
+        // Parsing and matching take window data as input, so tests use fixtures
+        // and never touch the live window server.
+        .target(
+            name: "WindowKit"
+        ),
+        .testTarget(
+            name: "WindowKitTests",
+            dependencies: ["WindowKit"]
         ),
     ]
 )

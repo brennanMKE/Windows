@@ -1,0 +1,84 @@
+import Foundation
+import Testing
+@testable import WindowKit
+
+@Suite struct ShotRequestTests {
+    @Test(arguments: ["", "not json", "[1, 2]"])
+    func refusesAnythingButAJSONObject(_ text: String) {
+        #expect(throws: ShotRequestError.notJSON) { try request(text) }
+    }
+
+    @Test func decodesOperations() throws {
+        #expect(try request(#"{"op":"list"}"#).operation() == .list)
+        #expect(try request(#"{"op":"capture"}"#).operation() == .capture)
+        #expect(try request("{}").operation() == .capture)
+        #expect(throws: ShotRequestError.unknownOp("erase")) {
+            try request(#"{"op":"erase"}"#).operation()
+        }
+    }
+
+    @Test func decodesTargets() throws {
+        #expect(try request(#"{"windowID":7}"#).target() == .window(7))
+        #expect(try request(#"{"windowID":4294967295}"#).target() == .window(.max))
+        #expect(try request(#"{"windowID":7,"bundleID":"com.example.app"}"#).target() == .window(7))
+        #expect(try request(#"{"bundleID":"com.example.app"}"#).target()
+            == .app(bundleID: "com.example.app", title: nil))
+        #expect(try request(#"{"bundleID":"com.example.app","title":"Doc"}"#).target()
+            == .app(bundleID: "com.example.app", title: "Doc"))
+        #expect(throws: ShotRequestError.missingTarget) { try request(#"{"op":"capture"}"#).target() }
+    }
+
+    @Test func errorTextIsPartOfTheProtocol() {
+        #expect("\(ShotRequestError.notJSON)" == "request is not valid JSON")
+        #expect("\(ShotRequestError.unknownOp("erase"))" == "unknown op 'erase'; expected list or capture")
+        #expect("\(ShotRequestError.missingTarget)" == "capture needs windowID or bundleID")
+    }
+}
+
+@Suite struct CaptureTargetTests {
+    private let windows = [
+        window(id: 1, title: "Main"),
+        window(id: 2, title: "Second document"),
+        window(id: 3, bundleID: "com.example.other", title: "Second document"),
+    ]
+
+    private func ids(_ target: CaptureTarget) -> [UInt32] {
+        target.matches(in: windows).map(\.windowID)
+    }
+
+    @Test func matchesByWindowID() {
+        #expect(ids(.window(2)) == [2])
+        #expect(ids(.window(9)) == [])
+    }
+
+    @Test func matchesByBundleIDInTheGivenOrder() {
+        #expect(ids(.app(bundleID: "com.example.app", title: nil)) == [1, 2])
+        #expect(ids(.app(bundleID: "com.example.app", title: "")) == [1, 2])
+        #expect(ids(.app(bundleID: "com.example.missing", title: nil)) == [])
+    }
+
+    @Test func narrowsByTitleIgnoringCase() {
+        #expect(ids(.app(bundleID: "com.example.app", title: "SECOND")) == [2])
+    }
+}
+
+@Suite struct ShotResponseTests {
+    @Test func windowHasTheProtocolFields() throws {
+        let data = try ShotResponse.data(["ok": true, "window": ShotResponse.fields(window(id: 7, pid: 42))])
+        #expect(String(decoding: data, as: UTF8.self) == """
+            {
+              "ok" : true,
+              "window" : {
+                "appName" : "Example",
+                "bundleID" : "com.example.app",
+                "height" : 600,
+                "onScreen" : true,
+                "pid" : 42,
+                "title" : "Document",
+                "width" : 800,
+                "windowID" : 7
+              }
+            }
+            """)
+    }
+}
