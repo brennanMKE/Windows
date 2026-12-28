@@ -148,7 +148,7 @@ Every issue has a `**Milestone**` row and, where needed, a `Blocked by` line und
 
 | Milestone | Issues |
 |---|---|
-| M1 — Testable core and shotd fixes | 0001, 0002, 0003, 0004, 0005, 0006, 0007, 0008 |
+| M1 — Testable core and shotd fixes | 0001, 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0030, 0031 |
 | M2 — windows output and docs | 0009, 0010, 0011, 0012 |
 | M3 — VM test loop | 0013, 0014, 0015 |
 | M4 — Mock prompts and fixtures | 0016, 0017, 0018, 0019, 0020 |
