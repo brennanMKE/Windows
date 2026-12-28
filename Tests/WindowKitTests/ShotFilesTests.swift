@@ -30,6 +30,12 @@ import Testing
         return tool
     }
 
+    /// The `shot` client waits 15 seconds by default, and must outlast this limit
+    /// to report the real error.
+    @Test func theDefaultTimeoutIsShorterThanTheClientsWait() {
+        #expect(WindowCapture.defaultTimeout == 10)
+    }
+
     @Test func stopsAToolThatNeverExitsAndHandlesTheNext() throws {
         try withTemporaryDirectory { dir in
             let image = dir.appendingPathComponent("a.png")

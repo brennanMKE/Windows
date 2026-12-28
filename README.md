@@ -209,7 +209,7 @@ on screen. A `title` that matches nothing never falls back to another window,
 and one that is not a string is an error.
 Windows under 40×40 are ignored — a menu bar app's status-item window is never
 the intended target and cannot be imaged anyway. A capture that takes longer
-than 15 seconds is stopped and fails with a timeout error, so a client that
+than 10 seconds is stopped and fails with a timeout error, so a client that
 wants to see that error must wait longer than that.
 
 ### Self-test

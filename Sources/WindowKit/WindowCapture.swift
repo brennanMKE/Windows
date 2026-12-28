@@ -9,6 +9,10 @@ public struct CaptureFailure: Error, Equatable, CustomStringConvertible {
 public enum WindowCapture {
     public static let screencapture = URL(fileURLWithPath: "/usr/sbin/screencapture")
 
+    /// Seconds a capture may take. The `shot` client waits 15 seconds by default,
+    /// so this must be shorter for the client to see the timeout error.
+    public static let defaultTimeout: TimeInterval = 10
+
     /// Writes an image of one window to `path`. Tests pass a stand-in `tool` and
     /// short limits.
     ///
@@ -16,7 +20,7 @@ public enum WindowCapture {
     /// tool still running after `timeout` seconds is terminated, and killed if
     /// it has not exited `killDelay` seconds after that.
     public static func capture(windowID: UInt32, to path: URL, tool: URL = screencapture,
-                               timeout: TimeInterval = 15, killDelay: TimeInterval = 2) throws {
+                               timeout: TimeInterval = defaultTimeout, killDelay: TimeInterval = 2) throws {
         let p = Process()
         p.executableURL = tool
         // -l <id>  that window only
