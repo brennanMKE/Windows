@@ -205,7 +205,8 @@ images    ~/.shotd/shots/<id>.png                (swept after 24h)
 Among several matches the largest window wins. If nothing matches, the response
 is `ok: false` with the error `no matching window on screen` and a `windows`
 list: that app's windows when only the `title` was wrong, otherwise every window
-on screen. A `title` that matches nothing never falls back to another window.
+on screen. A `title` that matches nothing never falls back to another window,
+and one that is not a string is an error.
 Windows under 40×40 are ignored — a menu bar app's status-item window is never
 the intended target and cannot be imaged anyway. A capture that takes longer
 than 15 seconds is stopped and fails with a timeout error, so a client that

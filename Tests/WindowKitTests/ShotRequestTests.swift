@@ -39,12 +39,31 @@ import Testing
         }
     }
 
+    @Test(arguments: ["7", "7.5", "true", "null", #"["Doc"]"#, #"{"a":"Doc"}"#])
+    func refusesATitleThatIsNotAString(_ value: String) {
+        #expect(throws: ShotRequestError.invalidTitle) {
+            try request(#"{"bundleID":"com.example.app","title":\#(value)}"#).target()
+        }
+    }
+
+    @Test func aMissingOrEmptyTitleIsNoFilter() throws {
+        let windows = [window(id: 1, title: "Main"), window(id: 2, title: "")]
+        for json in [#"{"bundleID":"com.example.app"}"#, #"{"bundleID":"com.example.app","title":""}"#] {
+            #expect(try request(json).target().matches(in: windows).map(\.windowID) == [1, 2])
+        }
+    }
+
+    @Test func aWindowIDIgnoresTheTitle() throws {
+        #expect(try request(#"{"windowID":7,"title":7}"#).target() == .window(7))
+    }
+
     @Test func errorTextIsPartOfTheProtocol() {
         #expect("\(ShotRequestError.notJSON)" == "request is not valid JSON")
         #expect("\(ShotRequestError.unknownOp("erase"))" == "unknown op 'erase'; expected list or capture")
         #expect("\(ShotRequestError.missingTarget)" == "capture needs windowID or bundleID")
         #expect("\(ShotRequestError.invalidWindowID)"
             == "windowID is not valid; expected a whole number from 0 to 4294967295")
+        #expect("\(ShotRequestError.invalidTitle)" == "title is not valid; expected a string")
     }
 }
 

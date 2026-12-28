@@ -6,6 +6,7 @@ public enum ShotRequestError: Error, Equatable, CustomStringConvertible {
     case unknownOp(String)
     case missingTarget
     case invalidWindowID
+    case invalidTitle
 
     public var description: String {
         switch self {
@@ -13,6 +14,7 @@ public enum ShotRequestError: Error, Equatable, CustomStringConvertible {
         case .unknownOp(let op): "unknown op '\(op)'; expected list or capture"
         case .missingTarget: "capture needs windowID or bundleID"
         case .invalidWindowID: "windowID is not valid; expected a whole number from 0 to \(UInt32.max)"
+        case .invalidTitle: "title is not valid; expected a string"
         }
     }
 }
@@ -50,14 +52,17 @@ public struct ShotRequest {
     /// What to capture. An explicit windowID wins; otherwise bundleID, then
     /// an optional title substring to disambiguate. A windowID that is present
     /// but not valid is an error, even with a bundleID: the caller asked for one
-    /// exact window, so capturing another would be wrong.
+    /// exact window, so capturing another would be wrong. For the same reason a
+    /// title that is present but not a string is an error, not a missing title.
     public func target() throws(ShotRequestError) -> CaptureTarget {
         if let value = fields["windowID"] {
             guard let wid = Self.windowID(value) else { throw .invalidWindowID }
             return .window(wid)
         }
         if let bundle = fields["bundleID"] as? String {
-            return .app(bundleID: bundle, title: fields["title"] as? String)
+            guard let value = fields["title"] else { return .app(bundleID: bundle, title: nil) }
+            guard let title = value as? String else { throw .invalidTitle }
+            return .app(bundleID: bundle, title: title)
         }
         throw .missingTarget
     }
