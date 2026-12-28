@@ -28,10 +28,23 @@ import Testing
         #expect(throws: ShotRequestError.missingTarget) { try request(#"{"op":"capture"}"#).target() }
     }
 
+    @Test(arguments: ["-1", "4294967296", "1e30", "7.5", #""7""#, "true", "null", "[7]"])
+    func refusesAnInvalidWindowID(_ value: String) {
+        #expect(throws: ShotRequestError.invalidWindowID) {
+            try request(#"{"windowID":\#(value)}"#).target()
+        }
+        // It must not fall through to the bundle ID.
+        #expect(throws: ShotRequestError.invalidWindowID) {
+            try request(#"{"windowID":\#(value),"bundleID":"com.example.app"}"#).target()
+        }
+    }
+
     @Test func errorTextIsPartOfTheProtocol() {
         #expect("\(ShotRequestError.notJSON)" == "request is not valid JSON")
         #expect("\(ShotRequestError.unknownOp("erase"))" == "unknown op 'erase'; expected list or capture")
         #expect("\(ShotRequestError.missingTarget)" == "capture needs windowID or bundleID")
+        #expect("\(ShotRequestError.invalidWindowID)"
+            == "windowID is not valid; expected a whole number from 0 to 4294967295")
     }
 }
 

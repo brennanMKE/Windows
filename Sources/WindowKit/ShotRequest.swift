@@ -5,12 +5,14 @@ public enum ShotRequestError: Error, Equatable, CustomStringConvertible {
     case notJSON
     case unknownOp(String)
     case missingTarget
+    case invalidWindowID
 
     public var description: String {
         switch self {
         case .notJSON: "request is not valid JSON"
         case .unknownOp(let op): "unknown op '\(op)'; expected list or capture"
         case .missingTarget: "capture needs windowID or bundleID"
+        case .invalidWindowID: "windowID is not valid; expected a whole number from 0 to \(UInt32.max)"
         }
     }
 }
@@ -46,16 +48,25 @@ public struct ShotRequest {
     }
 
     /// What to capture. An explicit windowID wins; otherwise bundleID, then
-    /// an optional title substring to disambiguate.
+    /// an optional title substring to disambiguate. A windowID that is present
+    /// but not valid is an error, even with a bundleID: the caller asked for one
+    /// exact window, so capturing another would be wrong.
     public func target() throws(ShotRequestError) -> CaptureTarget {
-        if let wid = fields["windowID"] as? UInt32
-            ?? (fields["windowID"] as? Int).map(UInt32.init) {
+        if let value = fields["windowID"] {
+            guard let wid = Self.windowID(value) else { throw .invalidWindowID }
             return .window(wid)
         }
         if let bundle = fields["bundleID"] as? String {
             return .app(bundleID: bundle, title: fields["title"] as? String)
         }
         throw .missingTarget
+    }
+
+    private static func windowID(_ value: Any) -> UInt32? {
+        // JSON true and false are NSNumbers too, and would cast to 1 and 0.
+        guard let number = value as? NSNumber,
+              CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
+        return (number as? Int).flatMap(UInt32.init(exactly:))
     }
 }
 
