@@ -251,6 +251,7 @@ Status flow: `open` → `in-progress` → `resolved`. **Never set `closed`** —
 ### Build / verify command for this project
 
 - Unit tests: `swift test`. There are none until 0001 lands, and a run with zero tests is a failure.
+- The same tests in a disposable VM clone: `scripts/run-tests-vm.sh`, about a minute and a half. It tests the last commit; add `--working-tree` to test uncommitted files. A command after the options replaces `swift test`. Results go to `build/vm/<run ID>/`. Exit code 125 means that the VM failed, not the code. It needs `tart`, `tart-golden` and `tart-lease`, and may wait up to 30 minutes for a turn.
 - Prompt and UI scenarios: `scripts/verify.sh`, from 0015. They run only in a disposable VM clone.
 - **Never trigger a permission prompt, lock the screen, or run UI tests on the host Mac.** Never change the shared VM image.
 - Do not reset privacy permissions, change SIP, or replace `~/bin/windows` on the host. Homelab's `dialog-watch` depends on that binary.
