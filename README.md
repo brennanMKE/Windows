@@ -202,9 +202,12 @@ images    ~/.shotd/shots/<id>.png                (swept after 24h)
 ```
 
 `capture` accepts `windowID`, or `bundleID` optionally narrowed by `title`.
-Among several matches the largest window wins. Windows under 40×40 are ignored —
-a menu bar app's status-item window is never the intended target and cannot be
-imaged anyway.
+Among several matches the largest window wins. If nothing matches, the response
+is `ok: false` with the error `no matching window on screen` and a `windows`
+list: that app's windows when only the `title` was wrong, otherwise every window
+on screen. A `title` that matches nothing never falls back to another window.
+Windows under 40×40 are ignored — a menu bar app's status-item window is never
+the intended target and cannot be imaged anyway.
 
 ### Self-test
 

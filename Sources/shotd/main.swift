@@ -118,7 +118,7 @@ func handle(_ requestURL: URL) {
 
     let windows = listWindows()
 
-    let candidates: [WindowInfo]
+    let wanted: CaptureTarget
     do {
         switch try request.operation() {
         case .list:
@@ -127,20 +127,19 @@ func handle(_ requestURL: URL) {
             log("list -> \(windows.count) windows")
             return
         case .capture:
-            candidates = try request.target().matches(in: windows)
+            wanted = try request.target()
         }
     } catch {
         respond(id, ["ok": false, "error": "\(error)"])
         return
     }
 
+    let candidates = wanted.matches(in: windows)
     guard let target = candidates.first else {
-        // Hand back what IS on screen. A failed match is nearly always a
-        // bundle ID typo or an app that is not running, and the list is the
-        // answer to both.
+        // Hand back what IS on screen, so the caller can correct the request.
         respond(id, ["ok": false,
                      "error": "no matching window on screen",
-                     "windows": windows.map(ShotResponse.fields)])
+                     "windows": wanted.suggestions(in: windows).map(ShotResponse.fields)])
         log("capture -> no match for \(request.fields)")
         return
     }

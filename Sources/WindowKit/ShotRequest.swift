@@ -76,7 +76,8 @@ public enum CaptureTarget: Equatable, Sendable {
     case app(bundleID: String, title: String?)
 
     /// The windows that match, in the order given. The first is the one to
-    /// capture, so pass them largest first.
+    /// capture, so pass them largest first. A title that matches nothing gives
+    /// no windows: another window of the app is not what the caller asked for.
     public func matches(in windows: [WindowInfo]) -> [WindowInfo] {
         switch self {
         case .window(let id):
@@ -84,8 +85,17 @@ public enum CaptureTarget: Equatable, Sendable {
         case .app(let bundleID, let title):
             let candidates = windows.filter { $0.bundleID == bundleID }
             guard let title, !title.isEmpty else { return candidates }
-            let narrowed = candidates.filter { $0.title.localizedCaseInsensitiveContains(title) }
-            return narrowed.isEmpty ? candidates : narrowed
+            return candidates.filter { $0.title.localizedCaseInsensitiveContains(title) }
         }
+    }
+
+    /// The windows to report when nothing matched. If the app has windows, the
+    /// title was wrong and only they help. Otherwise it is nearly always a
+    /// bundle ID typo or an app that is not running, and the full list is the
+    /// answer to both.
+    public func suggestions(in windows: [WindowInfo]) -> [WindowInfo] {
+        guard case .app(let bundleID, _) = self else { return windows }
+        let sameApp = windows.filter { $0.bundleID == bundleID }
+        return sameApp.isEmpty ? windows : sameApp
     }
 }

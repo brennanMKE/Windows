@@ -73,6 +73,21 @@ import Testing
     @Test func narrowsByTitleIgnoringCase() {
         #expect(ids(.app(bundleID: "com.example.app", title: "SECOND")) == [2])
     }
+
+    @Test func anUnmatchedTitleMatchesNothing() {
+        #expect(ids(.app(bundleID: "com.example.app", title: "Third")) == [])
+    }
+
+    @Test func suggestsTheAppsWindowsWhenOnlyTheTitleIsWrong() {
+        let target = CaptureTarget.app(bundleID: "com.example.app", title: "Third")
+        #expect(target.suggestions(in: windows).map(\.windowID) == [1, 2])
+    }
+
+    @Test(arguments: [CaptureTarget.app(bundleID: "com.example.missing", title: nil),
+                      .app(bundleID: "com.example.missing", title: "Main"), .window(9)])
+    func suggestsEveryWindowWhenTheAppHasNone(_ target: CaptureTarget) {
+        #expect(target.suggestions(in: windows).map(\.windowID) == [1, 2, 3])
+    }
 }
 
 @Suite struct ShotResponseTests {
