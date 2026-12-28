@@ -18,6 +18,16 @@ import Testing
         #expect(!ScreenLock.isLocked(session: [:], windows: [rawWindow(), rawWindow(title: nil)]))
     }
 
+    @Test(arguments: ["Example Browser", "Loginwindow Helper", nil])
+    func anotherAppsShieldTitleMeansUnlocked(_ owner: String?) {
+        #expect(!ScreenLock.isLocked(session: [:], windows: [rawWindow(owner: owner, title: "NVIDIA Shield")]))
+    }
+
+    @Test func otherLoginwindowWindowsMeanUnlocked() {
+        #expect(!ScreenLock.isLocked(session: [:], windows: [rawWindow(owner: "loginwindow", title: "Login"),
+                                                             rawWindow(owner: "loginwindow", title: nil)]))
+    }
+
     @Test func noInformationMeansUnlocked() {
         #expect(!ScreenLock.isLocked(session: nil, windows: nil))
     }

@@ -27,8 +27,11 @@ public enum ScreenLock {
         return windows()?.contains(where: isShield) ?? false
     }
 
+    /// The title alone is not enough: any app can have a window whose title ends
+    /// in "Shield", such as a browser tab.
     static func isShield(_ window: RawWindow) -> Bool {
-        ((window[kCGWindowName as String] as? String) ?? "").hasSuffix("Shield")
+        window[kCGWindowOwnerName as String] as? String == "loginwindow"
+            && ((window[kCGWindowName as String] as? String) ?? "").hasSuffix("Shield")
     }
 
     // MARK: - Live
