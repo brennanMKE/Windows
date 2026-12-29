@@ -1,0 +1,6 @@
+# A prompt outlasts a lock and an unlock. The display going off is what locks here,
+# because that needs no password to undo.
+test: scripts/guest/locked.sh unlock
+within: 90
+sip: yes
+reset: Camera co.sstools.PromptLab

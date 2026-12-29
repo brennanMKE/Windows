@@ -44,6 +44,11 @@
 #                need the bundle ID, because the scripts use those grants.
 #   fresh-clone  optional: yes if it needs a clone of its own
 #
+# A case with more steps than that has `test` instead of `trigger` and `kind`: a
+# command that does and checks everything. It passes if the command exits 0 within the
+# time limit, and its last line is reported. Only within, sip, reset and fresh-clone go
+# with it, and --detector does not count for it.
+#
 # The detector prints {"prompts": [{"kind": "...", "program": "...", "confidence":
 # "...", "accessing": {"pid": N, "start": N, "name": "...", "parents": [{"pid": N}]},
 # "requesting": {}, "responsible": {}}]}, and leaves out what it does not know. An
@@ -155,15 +160,18 @@ for name in ${names[@]+"${names[@]}"}; do
         [inputs | select(test("^\\s*(#|$)") | not)
             | capture("^(?<key>[a-z-]+):\\s*(?<value>.*\\S)\\s*$") // error("cannot read: \(.)")]
         | from_entries
-        | . as $all | (keys - ["trigger", "kind", "program", "confidence", "accessing", "requesting", "responsible", "text", "cause", "within", "sip", "reset", "fresh-clone"]) as $unknown
+        | . as $all | (keys - ["trigger", "kind", "program", "confidence", "accessing", "requesting", "responsible", "text", "cause", "within", "sip", "reset", "fresh-clone", "test"]) as $unknown
         | if $unknown != [] then error("unknown: \($unknown | join(", "))")
+          elif .test then (if keys - ["test", "within", "sip", "reset", "fresh-clone"] != []
+              then error("only within, sip, reset and fresh-clone go with test") else . end)
           elif (.trigger and .kind) | not then error("trigger and kind are required")
           elif (.kind == "none") == has("program") then error("program goes with a kind other than none")
           elif .kind == "none" and any("text", "cause", "confidence", "accessing", "requesting", "responsible"; . as $key | $all | has($key))
               then error("nothing but trigger, within, sip, reset and fresh-clone goes with kind none")
           elif (.confidence // "certain" | IN("certain", "possible")) | not then error("confidence must be certain or possible")
           elif (.cause // "x x" | test("^[A-Za-z.-]+ [^ ]+$")) | not then error("cause must be a cause and a client")
-          elif (.reset // "None" | test("^[A-Za-z]+( [A-Za-z0-9.-]+)?$")) | not then error("reset must be a service and optionally a bundle ID")
+          else . end
+        | if (.reset // "None" | test("^[A-Za-z]+( [A-Za-z0-9.-]+)?$")) | not then error("reset must be a service and optionally a bundle ID")
           elif (.reset // "" | IN("All", "Accessibility", "ScreenCapture", "PostEvent", "ListenEvent"))
               then error("reset of \(.reset) needs a bundle ID")
           elif (.within // "" | test("^[1-9][0-9]*$")) | not then error("within must be whole seconds")

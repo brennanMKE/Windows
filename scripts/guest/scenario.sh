@@ -9,7 +9,7 @@
 # `run` writes DIR/result.json: {"verdict": "PASS" or "FAIL", "expected",
 # "actual", "seconds", "clean"}. "clean" is false if something is still on the
 # screen, and then the clone must not be used again. Without a usable starting
-# point it exits 3 and writes no result.
+# point it exits 3 and writes no result. A test finds DIR in TEST_OUT.
 
 set -uo pipefail
 if [[ $(/usr/sbin/sysctl -n kern.hv_vmm_present) != 1 ]]; then
@@ -119,6 +119,41 @@ prepare() {
         fi
     fi
     window_list >"$baseline"
+}
+
+# A scenario that is a command of its own. A screen that it leaves locked is not clear,
+# so the clone is not used again.
+run_test() {
+    local dir=$1 scenario=$1/scenario.json limit code=0 verdict=PASS start_time job clean=true service
+    limit=$(jq -r .within "$scenario") service=$(jq -r '.reset // ""' "$scenario")
+    if ! no_new_windows; then
+        echo "The screen was not clear before the scenario: $(new_windows)" >&2
+        exit 3
+    fi
+    start_time=$(now)
+    set -m
+    TEST_OUT=$dir /bin/bash -c "$(jq -r .test "$scenario")" >"$dir/test.log" 2>&1 </dev/null &
+    job=$!
+    set +m
+    if wait_for "$limit" ended "$job"; then
+        wait "$job" || code=$?
+    else
+        code=124
+        echo "still running after $limit s" >>"$dir/test.log"
+    fi
+    kill -- "-$job" 2>/dev/null
+    ((code)) && verdict=FAIL
+    wait_for 5 no_new_windows || clean=false
+    if [[ -n $service ]]; then
+        # shellcheck disable=SC2086  # a service, or a service and a bundle ID
+        tccutil reset $service >"$dir/reset.log" 2>&1 || clean=false
+    fi
+    jq -n --arg verdict "$verdict" --argjson code "$code" --argjson clean "$clean" \
+        --arg last "$(tail -1 "$dir/test.log")" \
+        --arg seconds "$(perl -e 'printf "%.0f", $ARGV[0] - $ARGV[1]' "$(now)" "$start_time")" '{
+            verdict: $verdict, seconds: $seconds, clean: $clean, expected: "exit code 0",
+            actual: "\($code) after \($seconds) s: \($last)", on_screen: ""
+        }' >"$dir/result.json"
 }
 
 run() {
@@ -245,6 +280,8 @@ run() {
 
 case ${1-} in
 prepare) prepare "$2" ;;
-run) run "$2" "$3" ;;
+run)
+    if jq -e .test "$2/scenario.json" >/dev/null; then run_test "$2"; else run "$2" "$3"; fi
+    ;;
 *) echo "Usage: scenario.sh prepare first|again | run DIR DETECTOR" >&2; exit 64 ;;
 esac

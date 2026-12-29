@@ -1,0 +1,6 @@
+# Prompts that are up when the screen locks are still seen, also with the display off,
+# and so is their end.
+test: scripts/guest/locked.sh raised-before
+within: 240
+sip: yes
+fresh-clone: yes

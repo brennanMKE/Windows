@@ -1,0 +1,5 @@
+# Every kind of prompt that comes up behind a locked screen is seen and named.
+test: scripts/guest/locked.sh raised-while
+within: 500
+sip: yes
+fresh-clone: yes

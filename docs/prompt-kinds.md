@@ -15,8 +15,8 @@ What macOS shows and logs while a prompt waits for an answer. Everything here wa
 - **The window tells that a prompt is up, but often not which one.** `UserNotificationCenter` draws eight of the kinds below, and also ordinary alerts, all alike.
 - **The log tells which kind and which program**, but not reliably that the prompt is on the screen: a second request is logged while it still waits behind the first.
 - So use the window for whether, and the log for what. Without a matching log line, report "a prompt or an alert", not a kind.
-- **Locked screen:** prompts keep their windows, and new ones get windows too. The window list and the log both still work. Accessibility does not.
-- **A prompt has ended when its window ID has left the window list.** That holds behind a locked screen too. Nearly every kind also logs a line, which says how. Accessibility logs none.
+- **Locked screen:** prompts keep their windows, and new ones get windows too. The window list and the log both still work. Accessibility does not. Do not count on this for other versions of macOS: see [the rule](#what-promptkit-concludes).
+- **A prompt has ended when its window ID has left the window list.** In the VM that holds behind a locked screen too. Nearly every kind also logs a line, which says how. Accessibility logs none.
 
 ## Windows
 
@@ -184,10 +184,39 @@ So PromptKit reads only while a window is up that it cannot name yet: 30 seconds
 - `CGSSessionScreenIsLocked` is set in the session, and `loginwindow` adds windows with the layers 2004 and 2001.
 - When the display is turned off, within a minute, a window titled `Display 1 Shield` follows, with the layer 2147483646. **Its owner is `Window Server`.**
 - `loginwindow` has those two windows only while the screen is locked. They were there 0.3 seconds after the lock, and gone after an unlock. Its log-out dialog has the layer 1000.
-- Prompts stay in the on-screen list: the five of `locked/raised-before` keep window ID, size and layer. The Dock's window leaves it. What the windows of ordinary apps do is not recorded, because no app was open.
+- Prompts stay in the on-screen list: the five of `locked/raised-before` keep window ID, size and layer. So do the windows of ordinary apps, such as TextEdit, also with the display off. Only the Dock's bar leaves the list.
 - A prompt raised behind the lock gets its window and its log lines as usual. Windows of `UserNotificationCenter` and `CoreServicesUIAgent` stay tiny, as the table shows.
 - Accessibility returns the application itself instead of its windows, so the text and the buttons cannot be read and nothing can be refused.
-- These samples were ended by killing the programs that draw prompts, as `endedBy` says. Unlocking was not tried, because it needs a password.
+- These samples were ended by killing the programs that draw prompts, as `endedBy` says.
+- **Turning the display off locks the screen at once** in the VM (`pmset displaysleepnow`), with the same signs. The VM asks for no password after sleep, so waking the display (`caffeinate -u`) unlocks it again. A lock by `vm-screen lock` stays, and only a password would end it.
+
+### What PromptKit concludes
+
+On macOS 26.6.2, every kind that can be raised in the VM was seen, named and seen to end behind the lock. So **no kind is known that cannot be checked there**. Other Macs were once seen with a list that held nothing but the lock, and macOS 27 is not tested. So a prompt that is missing from a list proves less while the screen is locked:
+
+| A known prompt is no longer in the list, and | Then it is |
+|---|---|
+| the program that drew it has ended | gone |
+| the screen is not locked | gone |
+| the screen is locked, and less than 10 seconds ago it was locked or the display went off or on | unknown |
+| the screen is locked, and the list holds nothing but the lock (`loginwindow`, `Window Server`) | unknown |
+| the screen is locked, and it was still in the list more than 10 seconds after the last such change | gone |
+
+- An unknown prompt becomes visible when its window is back. It is gone if the window is still missing 10 seconds after the unlock.
+- In the VM the list changes within a second of the lock. The 10 seconds are a margin for other Macs, not a measurement.
+- A new prompt that such a Mac hides from the start is not seen until the unlock. So as long as the screen is locked, PromptKit says that its list may be incomplete (`isComplete`), whether prompts are in it or not.
+- **Every prompt that was up in a tested state had a window**, so PromptKit reports only those with a window. A request that is only in the log waits behind another prompt, and gets a window when its turn comes.
+
+### Two signals that are not used
+
+Homelab's `dialog-watch` has two more signs of a waiting prompt. Both were tried in the VM, with SIP on.
+
+| | Camera prompt, unlocked | Camera prompt, locked | No prompt | Permission | Cost |
+|---|---|---|---|---|---|
+| `sample` of the user's `tccd` shows `CFUserNotificationReceiveResponse` | yes | yes | no | none, also when an app without any grant starts it, and with developer mode off | 1.2 s and 0.15 to 0.2 s of CPU time each, but 7 s and 3 s the first time |
+| Number of `sandboxd`'s threads | 2 | 2, and 4 with a folder request waiting | 2 | none | next to nothing |
+
+Neither fills a gap. The first tells that some privacy prompt waits, which the window tells as well and more cheaply, and it does not cover passwords or Gatekeeper. The second did not react to a prompt. The first may be worth another look if a macOS version turns up that hides the windows of prompts.
 
 ## Dismissal and reset
 
@@ -208,7 +237,7 @@ So PromptKit reads only while a window is up that it cannot name yet: 30 seconds
 | Removable Volumes | It never prompted in the VM. A disk image does not count, and Tart offers no USB storage. See [0016](../issues/0016.md). |
 | macOS 27 and versions before 26 | There is no image. The log lines are not documented by Apple and can change with any update. |
 | Allowing, or entering a password | Not needed to detect a prompt, and passwords are never entered. How the log says "allowed" is not recorded. |
-| Unlocking with a prompt up | Needs a password. |
+| Unlocking with a password while a prompt is up | Passwords are never entered. Unlocking by waking the display was tested. |
 | Reminder behind a locked screen | It comes once in a clone, before the lock is possible: answering it is part of setting the clone up. |
 | Other privacy kinds, such as Photos, Reminders, Bluetooth, Downloads folder | PromptLab has no request for them. |
 | Screen Recording's own first request | The image has already granted it to the program that needs it. |

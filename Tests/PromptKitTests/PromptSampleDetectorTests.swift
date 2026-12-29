@@ -13,7 +13,7 @@ import WindowKit
         let windows = try sample.windows(file)
         let clock = Clock(now)
         var detector = PromptDetector(
-            windows: { windows }, log: RecordedLog(entries), processes: try sample.processes(),
+            screen: { ScreenView(windows: windows) }, log: RecordedLog(entries), processes: try sample.processes(),
             now: { clock.date }, uptime: { clock.tick() })
         return try detector.check()
     }
@@ -73,7 +73,7 @@ import WindowKit
     @Test(arguments: PromptSample.all)
     func withoutALogEveryPromptIsStillThere(_ sample: PromptSample) throws {
         let windows = try sample.windows()
-        var detector = PromptDetector(windows: { windows }, log: RecordedLog(), processes: ProcessTable())
+        var detector = PromptDetector(screen: { ScreenView(windows: windows) }, log: RecordedLog(), processes: ProcessTable())
         #expect(try detector.check(limit: 0) == Prompt.prompts(in: windows))
     }
 

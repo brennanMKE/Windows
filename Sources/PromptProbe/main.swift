@@ -1,7 +1,7 @@
 // PromptProbe: what PromptKit says about this Mac's screen, as the detector that
 // scripts/verify.sh tests.
 //
-//   PromptProbe                 one check: {"prompts": [...]}
+//   PromptProbe                 one check: {"locked": ..., "complete": ..., "prompts": [...]}
 //   PromptProbe watch SECONDS   the same line each time something changes, with
 //                               "seconds" since the start
 //
@@ -11,11 +11,13 @@
 import Foundation
 import PromptKit
 
-struct Report: Encodable {
+struct Report: Encodable, Equatable {
     struct Entry: Encodable, Equatable {
         var windowID: UInt32
         var kind: PromptKind
         var confidence: Confidence
+        /// Only if it is.
+        var hidden: Bool?
         var permission: String?
         /// Who a person would say is asking: the app that macOS holds responsible, or
         /// the asking program if the log names no such app.
@@ -26,6 +28,7 @@ struct Report: Encodable {
             windowID = prompt.windowID
             kind = prompt.kind
             confidence = prompt.confidence
+            hidden = prompt.isHidden ? true : nil
             permission = prompt.permission
             // The name of an app that is a script is not known, but its ID is.
             program = prompt.responsible?.name ?? prompt.accessing?.name ?? prompt.accessing?.identifier
@@ -36,7 +39,16 @@ struct Report: Encodable {
     }
 
     var seconds: Double?
+    var locked: Bool
+    /// False if there can be more prompts than these.
+    var complete: Bool
     var prompts: [Entry]
+
+    init(_ prompts: [Prompt], from detector: PromptDetector) {
+        locked = detector.isLocked
+        complete = detector.isComplete
+        self.prompts = prompts.map(Entry.init)
+    }
 
     func write() throws {
         let encoder = JSONEncoder()
@@ -52,15 +64,20 @@ func note(_ error: (any Error)?) {
 var detector = PromptDetector()
 let arguments = CommandLine.arguments.dropFirst()
 if arguments.isEmpty {
-    try Report(prompts: detector.check().map(Report.Entry.init)).write()
+    let prompts = try detector.check()
+    try Report(prompts, from: detector).write()
     note(detector.logError)
 } else if arguments.first == "watch", let seconds = arguments.last.flatMap(Double.init) {
     let clock = ContinuousClock(), start = clock.now
-    var last: [Report.Entry]?
+    var last: Report?
     while clock.now - start < .seconds(seconds) {
-        let prompts = try detector.look().map(Report.Entry.init)
-        if prompts != last { try Report(seconds: (clock.now - start) / .seconds(1), prompts: prompts).write() }
-        last = prompts
+        let prompts = try detector.look()
+        var report = Report(prompts, from: detector)
+        if report != last {
+            last = report
+            report.seconds = (clock.now - start) / .seconds(1)
+            try report.write()
+        }
         if detector.wantsLog {
             detector.readLog()
             note(detector.logError)

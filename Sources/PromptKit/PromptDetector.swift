@@ -24,6 +24,9 @@ public struct PromptDetector {
     static let oldWindowReads: [(delay: TimeInterval, seconds: Int)] = [(0, 60), (1, 600)]
     /// How long before its window a request can be logged.
     static let slowestWindow: TimeInterval = 30
+    /// How long after a lock, an unlock, or the display going off or on the window list
+    /// may still change because of that. In a VM with macOS 26 it takes less than a second.
+    static let settling: TimeInterval = 10
 
     private struct Window: Hashable {
         var id: UInt32
@@ -47,7 +50,12 @@ public struct PromptDetector {
         }
     }
 
-    private let windows: () -> [WindowInfo]?
+    /// What changes the window list without a prompt being answered.
+    private struct Cover: Equatable {
+        var isLocked, isDisplayAsleep: Bool
+    }
+
+    private let screen: () -> ScreenView?
     private let log: any LogSource
     private let processes: any ProcessSource
     private let now: () -> Date
@@ -55,34 +63,51 @@ public struct PromptDetector {
 
     private var states: [Window: State] = [:]
     private var lastLook: Date?
+    private var cover: Cover?
+    private var coverSince: TimeInterval = 0
     /// Requests whose window is gone. The log does not always say that one has ended.
     private var finished: [String] = []
     /// Why the last read of the log failed, for diagnostics.
     public private(set) var logError: (any Error)?
 
     /// The arguments other than `log` are for tests.
-    public init(windows: @escaping () -> [WindowInfo]? = { WindowList.current(.everything) },
+    public init(screen: @escaping () -> ScreenView? = ScreenView.current,
                 log: any LogSource = SystemLog(), processes: any ProcessSource = SystemProcesses(),
                 now: @escaping () -> Date = { Date() },
                 uptime: @escaping () -> TimeInterval = { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9 }) {
-        self.windows = windows
+        self.screen = screen
         self.log = log
         self.processes = processes
         self.now = now
         self.uptime = uptime
     }
 
+    /// Whether the screen was locked at the last look.
+    public var isLocked: Bool { cover?.isLocked ?? false }
+
+    /// Whether the last look showed every prompt there is. Not while the screen is locked:
+    /// macOS 26 shows them all then too, but that is not known of other versions.
+    public var isComplete: Bool {
+        !isLocked && !states.values.contains(where: \.prompt.isHidden)
+    }
+
     /// The prompts on the screen now, in the order in which they came up, with what is
-    /// known about them so far.
+    /// known about them so far. Those that a lock may have hidden are among them.
     public mutating func look() throws(Failure) -> [Prompt] {
-        guard let list = windows() else { throw .noWindowList }
+        guard let view = screen() else { throw .noWindowList }
         let date = now(), uptime = uptime()
+        let cover = Cover(isLocked: view.isLocked, isDisplayAsleep: view.isDisplayAsleep)
+        if cover != self.cover {
+            self.cover = cover
+            coverSince = uptime
+        }
         var found: [Window: State] = [:]
-        for info in list {
+        for info in view.windows {
             guard let owner = PromptOwner(of: info) else { continue }
             let window = Window(id: info.windowID, pid: info.pid)
             if let state = states[window] {
                 found[window] = state
+                found[window]!.prompt.isHidden = false
                 continue
             }
             let process = processes.process(info.pid)
@@ -94,11 +119,28 @@ public struct PromptDetector {
                                kind: owner.kind, confidence: owner.confidence),
                 absent: lastLook, firstSeen: date, firstSeenUptime: uptime)
         }
+        for (window, state) in states where found[window] == nil && mayBeHidden(state, in: view, at: uptime) {
+            found[window] = state
+            found[window]!.prompt.isHidden = true
+        }
         finished += states.filter { found[$0.key] == nil }.compactMap(\.value.key)
         finished = finished.suffix(100)
         states = found
         lastLook = date
         return prompts
+    }
+
+    /// Whether a prompt whose window is not in the list may still be open.
+    private func mayBeHidden(_ state: State, in view: ScreenView, at uptime: TimeInterval) -> Bool {
+        // A window does not outlast the program that draws it.
+        guard let owner = processes.process(state.prompt.ownerPID),
+              state.prompt.ownerStart.map({ $0 == owner.start }) ?? true else { return false }
+        let isSettled = uptime >= coverSince + Self.settling
+        // Once hidden, only seeing it again or a list without a lock can tell.
+        if state.prompt.isHidden { return view.isLocked || !isSettled }
+        // It was in the list at the last look. If that was behind the same lock, the list
+        // does show it there, and now it is gone.
+        return view.isLocked && (!isSettled || view.showsOnlyTheLock)
     }
 
     private var prompts: [Prompt] {

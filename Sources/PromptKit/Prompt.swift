@@ -11,6 +11,9 @@ public struct Prompt: Equatable, Sendable {
     public var ownerStart: Int64?
     public var kind: PromptKind
     public var confidence: Confidence
+    /// Its window left the list when the screen was locked, so nobody can tell whether it
+    /// is still open.
+    public var isHidden = false
     /// What is asked for in the log's own words, such as `kTCCServiceCamera`, a right
     /// such as `system.privilege.admin`, or Gatekeeper's `NotDeveloperID`.
     public var permission: String?

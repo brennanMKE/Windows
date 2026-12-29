@@ -1,0 +1,4 @@
+# Wrong on purpose, so it must FAIL: the test never sees the lock that it expects.
+test: source scripts/guest/test-lib.sh; wait_for 3 is_locked || fail "the screen is not locked"
+within: 20
+sip: yes
