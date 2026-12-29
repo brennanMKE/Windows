@@ -29,6 +29,15 @@ xcode-select --install
 
 ## Installation
 
+### Homebrew
+
+```bash
+brew install brennanMKE/tap/windows-cli
+```
+
+This builds and installs `windows` and `promptwatch`, but not `shotd`. If you ran
+`install.sh` before, the copies in `~/bin` may come first in your PATH.
+
 ### Quick Install
 
 Run the install script to build and install `windows` and `promptwatch` to `~/bin/`:
