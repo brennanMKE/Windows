@@ -1,0 +1,8 @@
+{"v":1,"event":"ready","time":"2026-12-28T21:00:00.000Z"}
+{"v":1,"event":"appeared","time":"2026-12-28T21:01:00.000Z","id":"p-a10000000001","firstSeen":"2026-12-28T21:01:00.000Z","kind":"privacy","confidence":"possible","state":"visible","window":{"number":4801,"ownerPid":402,"ownerStart":1798470000000000}}
+{"v":1,"event":"updated","time":"2026-12-28T21:01:01.200Z","id":"p-a10000000001","kind":"contacts","confidence":"certain","permission":"kTCCServiceAddressBook","accessing":{"pid":920,"start":1798491660000000,"name":"sample-tool","path":"/usr/local/bin/sample-tool","parents":[{"pid":790,"start":1798488000000000},{"pid":655,"start":1798481000000000}]},"requesting":{"pid":920,"start":1798491660000000,"name":"sample-tool","path":"/usr/local/bin/sample-tool"},"responsible":{"pid":655,"start":1798481000000000,"name":"Example","path":"/Applications/Example.app/Contents/MacOS/Example","identifier":"com.example.host"}}
+{"v":1,"event":"cleared","time":"2026-12-28T21:01:30.000Z","id":"p-a10000000001"}
+{"v":1,"event":"appeared","time":"2026-12-28T21:02:00.000Z","id":"p-a20000000002","firstSeen":"2026-12-28T21:02:00.000Z","kind":"privacy","confidence":"possible","state":"visible","window":{"number":4802,"ownerPid":402,"ownerStart":1798470000000000}}
+{"v":1,"event":"cleared","time":"2026-12-28T21:12:00.000Z","id":"p-a20000000002"}
+{"v":1,"event":"appeared","time":"2026-12-28T21:13:00.000Z","id":"p-a30000000003","firstSeen":"2026-12-28T21:13:00.000Z","kind":"privacy","confidence":"possible","state":"visible","window":{"number":4803,"ownerPid":402,"ownerStart":1798470000000000}}
+{"v":1,"event":"cleared","time":"2026-12-28T21:13:01.400Z","id":"p-a30000000003"}
