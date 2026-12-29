@@ -74,7 +74,8 @@ display_off() {
         pmset displaysleepnow
         wait_for 10 has_shield || fail "the display did not go off"
     fi
-    is_locked || fail "the display is off and the screen is not locked"
+    # In a VM the lock shows up to 25 ms after the shield.
+    wait_for 2 is_locked || fail "the display is off and the screen is not locked"
 }
 display_on() {
     caffeinate -u -t 2
