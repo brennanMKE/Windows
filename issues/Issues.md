@@ -152,7 +152,7 @@ Every issue has a `**Milestone**` row and, where needed, a `Blocked by` line und
 | M2 — windows output and docs | 0009, 0010, 0011, 0012 |
 | M3 — VM test loop | 0013, 0014, 0015, 0033 |
 | M4 — Mock prompts and fixtures | 0016, 0017, 0018, 0019, 0020, 0035 |
-| M5 — Prompt detection | 0021, 0022, 0023, 0024, 0025, 0026 |
+| M5 — Prompt detection | 0021, 0022, 0023, 0024, 0025, 0026, 0036 |
 | M6 — Research: answering prompts with approval | 0027, 0028, 0029 |
 | M7 — Distribution | 0034 |
 
