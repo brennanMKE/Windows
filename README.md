@@ -43,6 +43,17 @@ Ensure `~/bin/` is in your PATH. Add to `~/.zshrc` or `~/.bash_profile` if neede
 export PATH="$HOME/bin:$PATH"
 ```
 
+`shotd` is optional and is installed only if it can be signed, because its Screen
+Recording permission depends on the signature. Without the maintainer's signing
+identity, the script installs `windows` and skips `shotd`. To install both, name
+an identity from `security find-identity -v -p codesigning`:
+
+```bash
+SHOTD_IDENTITY="Developer ID Application: Your Name (TEAMID)" ./install.sh
+```
+
+Use the same identity every time, or macOS asks for the permission again.
+
 ### Manual Build
 
 Build the project:

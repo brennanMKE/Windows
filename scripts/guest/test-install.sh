@@ -1,5 +1,6 @@
 #!/bin/bash
-# Check that install.sh can replace shotd while it runs.
+# Check what install.sh does without the signing identity, when signing fails,
+# and when shotd is running.
 #
 # Run it through scripts/run-tests-vm.sh, never directly on a Mac:
 #
@@ -53,6 +54,33 @@ set_version() {
     sed -i '' -E "s/log\\(\"started[^;]*;/log(\"started $1;/" Sources/shotd/main.swift
     grep -q "started $1;" Sources/shotd/main.swift || exit 2
 }
+
+echo "== The signing identity is not in the keychain"
+rm -rf ~/bin
+./install.sh >"$out/install-skip.log" 2>&1
+check "it exits 0" test $? = 0
+cat "$out/install-skip.log"
+check "windows is installed and runs" ~/bin/windows --version
+check "shotd is not installed" test ! -e ~/bin/shotd
+check "it says that shotd was skipped" grep -q '^Skipped shotd' "$out/install-skip.log"
+
+# Stand-ins, so that no certificate or key is needed in the guest: one lists the
+# script's default identity, and the other refuses to sign.
+echo "== The identity is present but signing fails"
+stubs=$(mktemp -d)
+# shellcheck disable=SC2016
+identity=$(sed -n 's/^SHOTD_IDENTITY="${SHOTD_IDENTITY:-\(.*\)}"$/\1/p' install.sh)
+[[ -n $identity ]] || exit 2
+printf '#!/bin/sh\necho "  1) 0000000000000000000000000000000000000000 \\"%s\\""\n' \
+    "$identity" >"$stubs/security"
+printf '#!/bin/sh\necho "stand-in codesign: refused" >&2\nexit 1\n' >"$stubs/codesign"
+chmod +x "$stubs"/*
+echo "the installed copy" >~/bin/shotd
+PATH="$stubs:$PATH" ./install.sh >"$out/install-refused.log" 2>&1
+check "it exits 1" test $? = 1
+check "it says that signing failed" grep -q 'could not sign shotd' "$out/install-refused.log"
+check "the installed shotd is unchanged" grep -qx "the installed copy" ~/bin/shotd
+rm ~/bin/shotd
 
 echo "== Replace shotd while it runs"
 set_version old

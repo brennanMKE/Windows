@@ -50,7 +50,26 @@ SHOTD_IDENTIFIER="co.sstools.shotd"
 # SHOTD_IDENTITY in the environment signs with another identity.
 SHOTD_IDENTITY="${SHOTD_IDENTITY:-Developer ID Application: Brennan Stehling (XV8BAAVZ6V)}"
 
-if [ -f ".build/release/shotd" ]; then
+# "-" is the ad-hoc identity, which needs no certificate. The list includes
+# identities that are not valid, such as expired ones: those are present, so
+# they must fail below instead of being skipped.
+has_shotd_identity() {
+    [ "$SHOTD_IDENTITY" = "-" ] && return 0
+    local identities
+    if ! identities=$(security find-identity -p codesigning); then
+        echo "Error: could not list the signing identities; shotd was NOT installed." >&2
+        exit 1
+    fi
+    print -r -- "$identities" | grep -qiF -- "$SHOTD_IDENTITY"
+}
+
+if [ -f ".build/release/shotd" ] && ! has_shotd_identity; then
+    echo "Skipped shotd: the signing identity '$SHOTD_IDENTITY'"
+    echo "  is not in your keychain. Only the optional screenshot agent needs it."
+    echo "  To install shotd too, name an identity of your own:"
+    echo "    SHOTD_IDENTITY='<identity>' ./install.sh"
+    echo "  This lists yours: security find-identity -v -p codesigning"
+elif [ -f ".build/release/shotd" ]; then
     if ! codesign --force --options runtime \
             -i "$SHOTD_IDENTIFIER" -s "$SHOTD_IDENTITY" \
             ./.build/release/shotd; then
