@@ -1,0 +1,9 @@
+# An app asks for full access to Calendar.
+trigger: scripts/guest/promptlab.sh calendar
+kind: calendar
+program: PromptLab
+text: “PromptLab” would like full access to your Calendar.
+tcc: kTCCServiceCalendar co.sstools.PromptLab
+within: 15
+sip: yes
+reset: Calendar co.sstools.PromptLab

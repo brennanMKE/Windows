@@ -19,7 +19,15 @@
 #   program      expected asking program; not with `kind: none`
 #   within       time limit in seconds. With `none`, how long to keep looking.
 #   sip          yes or no: whether it runs with System Integrity Protection on
-#   reset        optional: the `tccutil reset` service that forgets the answer
+#   text         optional: words that the prompt on the screen must contain
+#   tcc          optional: SERVICE CLIENT that tccd must log as the one cause of
+#                the prompt, such as `kTCCServiceCamera co.sstools.PromptLab`.
+#                Like `text`, it is checked whatever the detector says, and does
+#                not go with `kind: none`. For automation, CLIENT is the app's
+#                name. For Accessibility, tccd logs no cause.
+#   reset        optional: SERVICE [BUNDLE_ID] for the `tccutil reset` that
+#                forgets the answer. Accessibility, ScreenCapture and the like
+#                need the bundle ID, because the scripts use those grants.
 #   fresh-clone  optional: yes if it needs a clone of its own
 #
 # The detector prints {"prompts": [{"kind": "...", "program": "..."}]}. An
@@ -132,10 +140,15 @@ for name in ${names[@]+"${names[@]}"}; do
         [inputs | select(test("^\\s*(#|$)") | not)
             | capture("^(?<key>[a-z-]+):\\s*(?<value>.*\\S)\\s*$") // error("cannot read: \(.)")]
         | from_entries
-        | (keys - ["trigger", "kind", "program", "within", "sip", "reset", "fresh-clone"]) as $unknown
+        | (keys - ["trigger", "kind", "program", "text", "tcc", "within", "sip", "reset", "fresh-clone"]) as $unknown
         | if $unknown != [] then error("unknown: \($unknown | join(", "))")
           elif (.trigger and .kind) | not then error("trigger and kind are required")
           elif (.kind == "none") == has("program") then error("program goes with a kind other than none")
+          elif .kind == "none" and (has("text") or has("tcc")) then error("text and tcc go with a kind other than none")
+          elif (.tcc // "kTCCServiceX x" | test("^kTCCService[A-Za-z]+ [^ ]+$")) | not then error("tcc must be a service and a client")
+          elif (.reset // "None" | test("^[A-Za-z]+( [A-Za-z0-9.-]+)?$")) | not then error("reset must be a service and optionally a bundle ID")
+          elif (.reset // "" | IN("All", "Accessibility", "ScreenCapture", "PostEvent", "ListenEvent"))
+              then error("reset of \(.reset) needs a bundle ID")
           elif (.within // "" | test("^[1-9][0-9]*$")) | not then error("within must be whole seconds")
           elif (.sip | IN("yes", "no")) | not then error("sip must be yes or no")
           elif (."fresh-clone" // "no" | IN("yes", "no")) | not then error("fresh-clone must be yes or no")
@@ -153,7 +166,8 @@ mark "Building"
 {
     swift build --package-path "$src" --scratch-path "$repo/build/verify/build" &&
         bin=$(swift build --package-path "$src" --scratch-path "$repo/build/verify/build" --show-bin-path) &&
-        find "$bin" -maxdepth 1 -type f -perm +111 ! -name '*.*' -exec cp {} "$share/bin/" \; &&
+        find "$bin" -maxdepth 1 -type f -perm +111 ! -name '*.*' ! -name PromptLab -exec cp {} "$share/bin/" \; &&
+        "$src/scripts/bundle-promptlab.sh" "$bin/PromptLab" "$share/bin" &&
         swiftc -O -target arm64-apple-macosx26.0 "$src/scripts/guest/prompt-ui.swift" -o "$share/bin/prompt-ui"
 } >"$out/build.log" 2>&1 || {
     tail -20 "$out/build.log" >&2
@@ -168,7 +182,7 @@ prepare_guest() { # first|again
     mark "Preparing the guest"
     # shellcheck disable=SC2016
     vm_exec 90 /bin/zsh -c 'mkdir -p ~/src ~/verify ~/verify-bin && tar -x -C ~/src -f "$1/src.tar" &&
-        cp "$1"/bin/* ~/verify-bin/ && ~/src/scripts/guest/scenario.sh prepare "$2"' \
+        cp -R "$1"/bin/* ~/verify-bin/ && ~/src/scripts/guest/scenario.sh prepare "$2"' \
         zsh "$VM_SHARE" "$1"
 }
 

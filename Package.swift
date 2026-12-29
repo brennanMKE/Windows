@@ -26,6 +26,22 @@ let package = Package(
             name: "shotd",
             dependencies: ["WindowKit"]
         ),
+        // A test app that raises real privacy prompts. It runs only in a VM, as
+        // the bundle that scripts/bundle-promptlab.sh makes, and install.sh
+        // leaves it out.
+        .executableTarget(
+            name: "PromptLab",
+            dependencies: [
+                "PromptLabKit",
+                .product(name: "ArgumentParser", package: "swift-argument-parser"),
+            ],
+            exclude: ["Info.plist"]
+        ),
+        // The parts of PromptLab that can be tested without a request: the
+        // check for a VM, the kinds, and the log. Nothing here asks for access.
+        .target(
+            name: "PromptLabKit"
+        ),
         // Everything the two tools share, and every decision worth testing.
         // Parsing and matching take window data as input, so tests use fixtures
         // and never touch the live window server.
@@ -35,6 +51,10 @@ let package = Package(
         .testTarget(
             name: "WindowKitTests",
             dependencies: ["WindowKit"]
+        ),
+        .testTarget(
+            name: "PromptLabKitTests",
+            dependencies: ["PromptLabKit"]
         ),
     ]
 )

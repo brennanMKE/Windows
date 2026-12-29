@@ -47,6 +47,22 @@ no_new_windows() { local new; new=$(new_windows) && [[ -z $new ]]; }
 reminder_is_up() { [[ $(prompt-ui read) == *"private window picker"* ]]; }
 no_reminder() { ! reminder_is_up; }
 no_safari() { ! pgrep -xq Safari; }
+ended() { ! kill -0 "$1" 2>/dev/null; }
+
+# Save what tccd logged since the log line MARK, and list the prompts it raised,
+# as one "SERVICE CLIENT" line each. A mark, because the guest's clock can jump
+# back many seconds soon after a restart, and a start time then finds the lines
+# of earlier scenarios too, or misses its own.
+prompts_logged() { # MARK FILE
+    log show --last boot --info --debug --style compact --predicate \
+        "(process == 'tccd' AND (eventMessage CONTAINS 'AUTHREQ' OR
+            eventMessage CONTAINS 'Prompting for access to indirect object')) OR
+         (process == 'logger' AND eventMessage CONTAINS '$1')" 2>&1 |
+        sed "1,/$1/d" >"$2"
+    # Automation has a line of its own, with the app's name instead of its ID.
+    sed -nE -e 's/.*AUTHREQ_PROMPTING: .*service=([A-Za-z]+), subject=Sub:\{([^}]*)\}.*/\1 \2/p' \
+        -e 's/.*Prompting for access to indirect object .* by (.*)/kTCCServiceAppleEvents \1/p' "$2" | sort -u
+}
 
 prepare() {
     pkill -x Safari
@@ -70,9 +86,9 @@ prepare() {
 
 run() {
     local dir=$1 detector=$2 scenario=$1/scenario.json
-    local trigger limit service started start_time job state code verdict='' reason='' seconds='' clean=true
+    local trigger limit service cause words mark start_time job state code logged verdict='' reason='' seconds='' clean=true
     field() { jq -r --arg key "$1" '.[$key] // ""' "$scenario"; }
-    trigger=$(field trigger) limit=$(field within) service=$(field reset)
+    trigger=$(field trigger) limit=$(field within) service=$(field reset) cause=$(field tcc) words=$(field text)
 
     if ! no_new_windows; then
         echo "The screen was not clear before the scenario: $(new_windows)" >&2
@@ -80,7 +96,8 @@ run() {
     fi
     window_list >"$dir/windows-before.json"
 
-    started=$(date '+%Y-%m-%d %H:%M:%S')
+    mark="scenario-$(uuidgen)"
+    logger "$mark"
     # Its own process group, so that all of it can be ended.
     set -m
     /bin/bash -c "$trigger" >"$dir/trigger.log" 2>&1 </dev/null &
@@ -133,15 +150,28 @@ run() {
     window_list >"$dir/windows-after.json"
     prompt-ui read >"$dir/prompt.json" 2>"$dir/prompt-ui.log"
     screencapture -x "$dir/screen.png" 2>"$dir/screencapture.log"
-    log show --start "$started" --info --debug --style compact \
-        --predicate 'process == "tccd" AND eventMessage CONTAINS "AUTHREQ"' >"$dir/tccd.log" 2>&1
+    # The detector may not know what the prompt is for, so the prompt itself and
+    # tccd have to confirm it.
+    logged=$(prompts_logged "$mark" "$dir/tccd.log")
+    if [[ $verdict == PASS ]]; then
+        if [[ -n $words ]] && ! jq -e --arg words "$words" \
+            'length == 1 and any(.[0].texts[]; contains($words))' "$dir/prompt.json" >/dev/null; then
+            verdict=FAIL reason="a prompt, but without the text $words"
+        elif [[ -n $cause && $logged != "$cause" ]]; then
+            verdict=FAIL reason="a prompt, but tccd logged ${logged:-no cause} instead of $cause"
+        fi
+    fi
 
-    # Put things back: refuse the prompt, end the trigger, forget the refusal.
+    # Put things back: refuse the prompt, let the trigger see that and end it if
+    # it does not, and forget the refusal.
     prompt-ui dismiss 2>>"$dir/prompt-ui.log"
+    wait_for 5 ended "$job"
     kill -- "-$job" 2>/dev/null
+    wait "$job" 2>/dev/null
     wait_for 5 no_new_windows || clean=false
     if [[ -n $service ]]; then
-        tccutil reset "$service" >"$dir/reset.log" 2>&1 || clean=false
+        # shellcheck disable=SC2086  # a service, or a service and a bundle ID
+        tccutil reset $service >"$dir/reset.log" 2>&1 || clean=false
     fi
 
     jq -n --arg verdict "$verdict" --arg reason "$reason" --arg seconds "$seconds" --arg state "$state" \

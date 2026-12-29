@@ -1,4 +1,4 @@
-// Read or refuse the prompts that UserNotificationCenter shows, in a test VM.
+// Read or refuse the prompts that macOS shows, in a test VM.
 //
 //   prompt-ui read      print each prompt's text and buttons as JSON
 //   prompt-ui dismiss   press the refusing button of each prompt
@@ -59,8 +59,10 @@ struct Prompt {
     }
 }
 
-let prompts = NSRunningApplication
-    .runningApplications(withBundleIdentifier: "com.apple.UserNotificationCenter")
+// The programs that draw them. The second one is for Accessibility only.
+let owners = ["com.apple.UserNotificationCenter", "com.apple.accessibility.universalAccessAuthWarn"]
+let prompts = owners
+    .flatMap(NSRunningApplication.runningApplications(withBundleIdentifier:))
     .flatMap { app -> [AXUIElement] in
         attribute(AXUIElementCreateApplication(app.processIdentifier), kAXWindowsAttribute) ?? []
     }

@@ -1,0 +1,8 @@
+# An app asks for Accessibility.
+trigger: scripts/guest/promptlab.sh accessibility
+kind: accessibility
+program: PromptLab
+text: “PromptLab” would like to control this computer using accessibility features.
+within: 15
+sip: yes
+reset: Accessibility co.sstools.PromptLab

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>co.sstools.PromptLab</string>
+	<key>CFBundleName</key>
+	<string>PromptLab</string>
+	<key>CFBundleExecutable</key>
+	<string>PromptLab</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>26.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>PromptLab test: Documents folder.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>PromptLab test: Desktop folder.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>PromptLab test: removable volume.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>PromptLab test: Contacts.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>PromptLab test: Calendar.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>PromptLab test: camera.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>PromptLab test: microphone.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>PromptLab test: controlling another app.</string>
+</dict>
+</plist>
