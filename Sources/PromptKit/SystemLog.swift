@@ -1,8 +1,12 @@
+import Darwin
 import Foundation
 
 /// One entry of the system log.
 public struct LogEntry: Equatable, Sendable {
     public var date: Date
+    /// Seconds since the Mac started, by the clock of `PromptDetector`. Unlike the time of
+    /// day, nobody can set it back. Nil if unknown.
+    public var uptime: TimeInterval?
     /// The file name of the program that logged it.
     public var process: String
     public var pid: Int32
@@ -11,8 +15,9 @@ public struct LogEntry: Equatable, Sendable {
     public var path: String?
     public var message: String
 
-    public init(date: Date, process: String, pid: Int32, thread: UInt64, path: String? = nil, message: String) {
+    public init(date: Date, uptime: TimeInterval? = nil, process: String, pid: Int32, thread: UInt64, path: String? = nil, message: String) {
         self.date = date
+        self.uptime = uptime
         self.process = process
         self.pid = pid
         self.thread = thread
@@ -83,9 +88,10 @@ public struct SystemLog: LogSource {
     ]
 
     /// Reads the output of `log show --style ndjson`.
-    static func entries(in output: Data) throws(LogError) -> [LogEntry] {
+    static func entries(in output: Data, boot: String = PromptWatch.currentBootSession()) throws(LogError) -> [LogEntry] {
         struct Line: Decodable {
-            var timestamp, processImagePath, eventMessage: String?
+            var timestamp, processImagePath, eventMessage, bootUUID: String?
+            var machTimestamp: UInt64?
             var processID: Int32?
             var threadID: UInt64?
             var finished: Int?
@@ -94,6 +100,9 @@ public struct SystemLog: LogSource {
         dates.locale = Locale(identifier: "en_US_POSIX")
         dates.dateFormat = "yyyy-MM-dd HH:mm:ss.SSSSSSZ"
         let decoder = JSONDecoder()
+        var ticks = mach_timebase_info_data_t()
+        mach_timebase_info(&ticks)
+        let secondsPerTick = Double(ticks.numer) / Double(ticks.denom) / 1e9
         var entries: [LogEntry] = []
         var isWhole = false
         for text in output.split(separator: UInt8(ascii: "\n")) {
@@ -103,7 +112,10 @@ public struct SystemLog: LogSource {
                   let message = line.eventMessage, let pid = line.processID, let thread = line.threadID else { continue }
             let process = path.split(separator: "/").last.map(String.init) ?? path
             if trusted.contains(process) && !isSystemPath(path) { continue }
-            entries.append(LogEntry(date: date, process: process, pid: pid, thread: thread, path: path, message: message))
+            // It counts from the start of the Mac, so one from before that says nothing now.
+            let uptime = line.bootUUID == boot ? line.machTimestamp.map { Double($0) * secondsPerTick } : nil
+            entries.append(LogEntry(
+                date: date, uptime: uptime, process: process, pid: pid, thread: thread, path: path, message: message))
         }
         // An output that was cut off can lack the line that says a prompt has ended.
         guard isWhole else { throw .incomplete }

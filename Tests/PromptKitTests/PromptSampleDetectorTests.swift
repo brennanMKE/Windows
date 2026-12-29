@@ -100,7 +100,7 @@ import WindowKit
 /// A clock that goes on by itself, so that nothing in a test has to wait.
 final class Clock: @unchecked Sendable {
     private(set) var date: Date
-    private var uptime: TimeInterval = 1000
+    private(set) var uptime: TimeInterval = 1000
 
     init(_ date: Date) { self.date = date }
 
@@ -113,4 +113,7 @@ final class Clock: @unchecked Sendable {
         date += seconds
         uptime += seconds
     }
+
+    /// Someone sets the time of day.
+    func set(by seconds: TimeInterval) { date += seconds }
 }

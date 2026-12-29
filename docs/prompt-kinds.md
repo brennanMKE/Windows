@@ -179,6 +179,8 @@ One `log show --info` with PromptKit's predicate, on a busy Mac with macOS 27.0,
 
 So PromptKit reads only while a window is up that it cannot name yet: 30 seconds back at once, and again after 1, 4 and 15 seconds, the last time 10 minutes back. For a window that was there from the start, it reads one minute and then 10 minutes. After that it stops, because an ordinary alert can stay for days.
 
+Whether a request can belong to a window depends on which came first. PromptKit goes by the log's `machTimestamp` for that, not by the time of day: macOS can set the clock back, by about 20 seconds in the VM, soon after a start.
+
 ## Locked screen
 
 - `CGSSessionScreenIsLocked` is set in the session, and `loginwindow` adds windows with the layers 2004 and 2001.

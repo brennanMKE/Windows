@@ -105,6 +105,16 @@ import Testing
         #expect(abs(entry.date.timeIntervalSince1970 - 1_798_548_986.894) < 0.002)
     }
 
+    /// By the detector's own clock, whatever the time of day was.
+    @Test func theUptimeIsReadForThisBootOnly() throws {
+        let stamped = line(tccd, "one").replacing("{\"timezoneName\"", with: "{\"bootUUID\":\"BOOT\",\"machTimestamp\":\(mach_continuous_time()),\"timezoneName\"")
+        let output = Data((stamped + "\n" + end).utf8)
+        let uptime = try #require(try SystemLog.entries(in: output, boot: "BOOT").first?.uptime)
+        let now = Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9
+        #expect(uptime <= now && uptime > now - 60)
+        #expect(try SystemLog.entries(in: output, boot: "OTHER").map(\.uptime) == [nil])
+    }
+
     @Test(arguments: [#"\/tmp\/tccd"#, #"\/System\/Volumes\/Data\/tmp\/tccd"#])
     func aProgramWithTheNameOfOneOfMacOSsIsIgnored(_ path: String) throws {
         #expect(try SystemLog.entries(in: Data((line(path, "one") + "\n" + end).utf8)) == [])

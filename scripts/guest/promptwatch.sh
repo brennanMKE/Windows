@@ -6,6 +6,7 @@
 #                            `promptwatch check` and its exit codes
 #   promptwatch.sh two       two prompts at once, and one more while the log is slow
 #   promptwatch.sh lock      a lock and an unlock, and `check` behind a lock
+#   promptwatch.sh clock     the time of day goes back while a prompt is up
 #   promptwatch.sh ends      how it ends, and that nothing is left behind
 #   promptwatch.sh idle MINUTES
 #                            CPU time and memory, without prompts, and then with one a
@@ -238,6 +239,27 @@ lock)
     events '.[0].complete == false and .[0].reason == "screen-locked"' >/dev/null || fail "check does not tell of the lock"
     display_on
     result="the same IDs before, during and after a lock"
+    ;;
+
+clock)
+    set_clock() { sudo date -f %s $(($(date +%s) + $1)) >/dev/null || fail "could not set the clock"; }
+    # Its next look comes only after the clock was set back.
+    launch watch --json --interval 25
+    expect 5 '.[0].event == "ready"' "ready"
+    camera
+    wait_for 20 is_up || fail "no prompt"
+    sleep 1
+    [[ $(number_of_events) == 1 ]] || fail "it saw the prompt too early for this test"
+    set_clock -60
+    say "the clock is a minute back"
+    expect 60 'any(.[]; .kind == "camera" and .confidence == "certain" and .accessing.start != null)' "named by watch"
+    end_watch
+    checked 0
+    events '.[0] | .kind == "camera" and .confidence == "certain"' >/dev/null || fail "not named by check: $(cat "$dir/events")"
+    say "named by check"
+    set_clock 60
+    dismiss_all
+    result="a prompt from before a clock change is named"
     ;;
 
 ends)

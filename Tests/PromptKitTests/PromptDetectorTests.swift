@@ -26,7 +26,7 @@ import WindowKit
     }
 
     private func entry(_ message: String, thread: UInt64 = 1, process: String = "tccd") -> LogEntry {
-        LogEntry(date: clock.date, process: process, pid: 400, thread: thread, message: message)
+        LogEntry(date: clock.date, uptime: clock.uptime, process: process, pid: 400, thread: thread, message: message)
     }
 
     private func ask(_ id: String, _ service: String, _ name: String, _ pid: Int) -> [LogEntry] {
@@ -127,6 +127,34 @@ import WindowKit
         #expect(prompt.permission == nil)
         #expect(prompt.accessing == nil)
         #expect(prompt.responsible == nil)
+    }
+
+    /// As when macOS corrects the clock after a start. The request then has a later time of
+    /// day than the first look at its window, or a much earlier one.
+    @Test(arguments: [-60.0, 60, 3600]) func aClockThatIsSetDoesNotHideTheName(_ seconds: Double) throws {
+        for isNew in [true, false] {
+            var detector = detector()
+            if isNew {
+                screen.windows = []
+                _ = try detector.look()
+            }
+            log.recorded = ask("10.1", "kTCCServiceCamera", "A", 10)
+            clock.set(by: seconds)
+            screen.windows = [window()]
+            #expect(try detector.check().map(\.kind) == [.camera])
+        }
+    }
+
+    /// The time of day would allow it, and the time that passed does not.
+    @Test func aClockThatIsSetGivesNoAlertAName() throws {
+        screen.windows = [window()]
+        var detector = detector()
+        _ = try detector.look()
+        clock.advance(5)
+        clock.set(by: -60)
+        log.recorded = ask("10.1", "kTCCServiceCamera", "A", 10)
+        try readAll(&detector)
+        #expect(try detector.look().map(\.confidence) == [.possible])
     }
 
     /// The log does not always say that a request has ended.

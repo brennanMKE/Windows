@@ -33,13 +33,24 @@ public struct PromptDetector {
         var pid: Int32
     }
 
+    /// The time of day can be set, also back, while a prompt is up: macOS corrects it soon
+    /// after a start. So go by `uptime` where that is known.
+    private struct Moment {
+        var date: Date
+        var uptime: TimeInterval
+
+        /// How long after this macOS was about to show the request. Negative if before.
+        func seconds(until request: PromptRequest) -> TimeInterval {
+            request.shownUptime.map { $0 - uptime } ?? request.shown.timeIntervalSince(date)
+        }
+    }
+
     private struct State {
         var owner: PromptOwner
         var prompt: Prompt
         /// The last look without this window, if there was one.
-        var absent: Date?
-        var firstSeen: Date
-        var firstSeenUptime: TimeInterval
+        var absent: Moment?
+        var firstSeen: Moment
         var reads = 0
         /// The request that the window belongs to, once that is certain.
         var key: String?
@@ -62,7 +73,7 @@ public struct PromptDetector {
     private let uptime: () -> TimeInterval
 
     private var states: [Window: State] = [:]
-    private var lastLook: Date?
+    private var lastLook: Moment?
     private var cover: Cover?
     private var coverSince: TimeInterval = 0
     /// Requests whose window is gone. The log does not always say that one has ended.
@@ -96,7 +107,7 @@ public struct PromptDetector {
     /// known about them so far. Those that a lock may have hidden are among them.
     public mutating func look() throws(Failure) -> [Prompt] {
         guard let view = screen() else { throw .noWindowList }
-        let date = now(), uptime = uptime()
+        let moment = Moment(date: now(), uptime: uptime()), uptime = moment.uptime
         let cover = Cover(isLocked: view.isLocked, isDisplayAsleep: view.isDisplayAsleep)
         if cover != self.cover {
             self.cover = cover
@@ -118,7 +129,7 @@ public struct PromptDetector {
                 owner: owner,
                 prompt: Prompt(windowID: info.windowID, ownerPID: info.pid, ownerStart: process?.start,
                                kind: owner.kind, confidence: owner.confidence),
-                absent: lastLook, firstSeen: date, firstSeenUptime: uptime)
+                absent: lastLook, firstSeen: moment)
         }
         for (window, state) in states where found[window] == nil && mayBeHidden(state, in: view, at: uptime) {
             found[window] = state
@@ -127,7 +138,7 @@ public struct PromptDetector {
         finished += states.filter { found[$0.key] == nil }.compactMap(\.value.key)
         finished = finished.suffix(Self.mostFinished)
         states = found
-        lastLook = date
+        lastLook = moment
         return prompts
     }
 
@@ -157,7 +168,7 @@ public struct PromptDetector {
         let uptime = uptime()
         return states.filter { _, state in
             !state.isComplete && state.reads < state.schedule.count
-                && uptime >= state.firstSeenUptime + state.schedule[state.reads].delay
+                && uptime >= state.firstSeen.uptime + state.schedule[state.reads].delay
         }.map(\.key)
     }
 
@@ -185,8 +196,8 @@ public struct PromptDetector {
         let seconds = due.map { window in
             let state = states[window]!
             // Counted from when the window was not there yet.
-            let age = state.absent.map { state.firstSeen.timeIntervalSince($0) } ?? 0
-            return state.schedule[state.reads].seconds + Int((uptime - state.firstSeenUptime + max(0, min(age, 3600))).rounded(.up))
+            let age = state.absent.map { state.firstSeen.date.timeIntervalSince($0.date) } ?? 0
+            return state.schedule[state.reads].seconds + Int((uptime - state.firstSeen.uptime + max(0, min(age, 3600))).rounded(.up))
         }.max()!
         for window in due { states[window]!.reads += 1 }
         return LogRead(seconds: seconds, windows: Set(states.keys))
@@ -235,8 +246,8 @@ public struct PromptDetector {
                 .sorted { $0.key.id < $1.key.id }
             // A window that was up before the request, or came long after it, is not its window.
             func fits(_ state: State, _ request: PromptRequest) -> Bool {
-                request.shown <= state.firstSeen
-                    && (state.absent.map { request.shown >= $0 - Self.slowestWindow } ?? true)
+                state.firstSeen.seconds(until: request) <= 0
+                    && (state.absent.map { $0.seconds(until: request) >= -Self.slowestWindow } ?? true)
             }
             let candidates = open.filter { request in free.contains { fits($0.value, request) } }
             let fitting = free.filter { window in candidates.contains { fits(window.value, $0) } }

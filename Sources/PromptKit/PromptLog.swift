@@ -9,6 +9,8 @@ struct PromptRequest: Equatable, Sendable {
     var permission: String?
     /// When macOS was about to show it. Its window comes up after that.
     var shown: Date
+    /// The same by the clock that nobody can set back, if known.
+    var shownUptime: TimeInterval?
     /// The process that waits for the answer. Without it nothing waits any more. Nil if
     /// the prompt outlasts it, as for Accessibility.
     var keeper: LoggedProcess?
@@ -112,7 +114,10 @@ struct PromptLog {
         for index in requests.indices where requests[index].owner == .coreServicesUIAgent {
             addLaunch(to: &requests[index])
         }
-        return requests.filter { !queued.contains($0.key) }.sorted { $0.shown < $1.shown }
+        return requests.filter { !queued.contains($0.key) }.sorted {
+            guard let first = $0.shownUptime, let second = $1.shownUptime else { return $0.shown < $1.shown }
+            return first < second
+        }
     }
 
     private mutating func add(_ request: PromptRequest) {
@@ -155,7 +160,7 @@ struct PromptLog {
             }
             add(PromptRequest(
                 key: key, owner: .userNotificationCenter, kind: Self.kind(service: service), permission: service,
-                shown: entry.date, keeper: Self.keeper(entry),
+                shown: entry.date, shownUptime: entry.uptime, keeper: Self.keeper(entry),
                 // tccd names no accessing process if the requesting one asks for itself.
                 accessing: attribution?.accessing ?? attribution?.requesting,
                 requesting: attribution?.requesting,
@@ -199,7 +204,7 @@ struct PromptLog {
                 ?? (names.count == 2 ? LoggedProcess(name: names[1]) : nil)
             add(PromptRequest(
                 key: threads[thread] ?? "tcc-\(thread)", owner: .userNotificationCenter, kind: .automation,
-                permission: "kTCCServiceAppleEvents", shown: entry.date, keeper: Self.keeper(entry),
+                permission: "kTCCServiceAppleEvents", shown: entry.date, shownUptime: entry.uptime, keeper: Self.keeper(entry),
                 accessing: chain?.accessing, requesting: chain?.requesting, responsible: responsible,
                 isComplete: chain != nil))
         }
@@ -251,7 +256,7 @@ struct PromptLog {
         let check = askers[entry.pid]
         add(PromptRequest(
             key: Self.key("accessibility-\(entry.pid)", entry.date), owner: .accessibilityWarning, kind: .accessibility,
-            permission: "kTCCServiceAccessibility", shown: entry.date, keeper: nil,
+            permission: "kTCCServiceAccessibility", shown: entry.date, shownUptime: entry.uptime, keeper: nil,
             accessing: check?.accessing ?? check?.requesting ?? LoggedProcess(pid: entry.pid, path: entry.path),
             requesting: check?.requesting, responsible: check?.responsible, isComplete: check != nil))
     }
@@ -265,7 +270,7 @@ struct PromptLog {
             guard !isRepeated("keychain-\(match.2)", entry.date) else { return }
             add(PromptRequest(
                 key: Self.key("keychain-\(match.2)", entry.date), owner: .securityAgent, kind: .keychain,
-                shown: entry.date, keeper: Self.keeper(entry),
+                shown: entry.date, shownUptime: entry.uptime, keeper: Self.keeper(entry),
                 accessing: LoggedProcess(pid: Int32(match.2), path: String(match.1))))
         } else if let match = entry.message.firstMatch(of: patterns.keychainAnswer) {
             requests.removeAll { $0.key.hasPrefix("keychain-\(match.1)-") }
@@ -286,7 +291,7 @@ struct PromptLog {
             guard match.2 == "builtin:authenticate" else { return end(key) }
             add(PromptRequest(
                 key: key, owner: .securityAgent, kind: .password, permission: engines[key]?.right,
-                shown: entry.date, keeper: Self.keeper(entry), accessing: engines[key]?.client,
+                shown: entry.date, shownUptime: entry.uptime, keeper: Self.keeper(entry), accessing: engines[key]?.client,
                 isComplete: engines[key] != nil))
         } else if let match = message.firstMatch(of: patterns.engineEnd) {
             end(key(match.1))
@@ -299,7 +304,7 @@ struct PromptLog {
         if let match = entry.message.wholeMatch(of: patterns.localNetwork) {
             add(PromptRequest(
                 key: Self.key("network-\(match.2)", entry.date), owner: .userNotificationCenter, kind: .localNetwork,
-                shown: entry.date, keeper: Self.keeper(entry),
+                shown: entry.date, shownUptime: entry.uptime, keeper: Self.keeper(entry),
                 responsible: LoggedProcess(name: String(match.1), identifier: String(match.2))))
         } else if entry.message.hasPrefix("User responded with local network") {
             // It does not say whose. With several, none can be named any more.
@@ -330,7 +335,7 @@ struct PromptLog {
             let identifier = [match.2, match.1].first { $0 != "(null)" }.map(String.init)
             add(PromptRequest(
                 key: "gatekeeper-\(type?.id ?? thread)", owner: .coreServicesUIAgent, kind: .gatekeeper,
-                permission: type?.type, shown: entry.date, keeper: Self.keeper(entry),
+                permission: type?.type, shown: entry.date, shownUptime: entry.uptime, keeper: Self.keeper(entry),
                 accessing: identifier.map { LoggedProcess(identifier: $0) }, isComplete: type != nil))
         } else if let match = message.prefixMatch(of: patterns.gatekeeperAnswer) {
             end("gatekeeper-\(match.1)")
