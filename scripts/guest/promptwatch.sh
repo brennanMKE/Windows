@@ -10,6 +10,8 @@
 #   promptwatch.sh idle MINUTES
 #                            CPU time and memory, without prompts, and then with one a
 #                            minute for as long again
+#   promptwatch.sh many NUMBER
+#                            memory over many prompts, one right after the other
 #
 # start-watch.pl starts it, through LabHost, as a terminal service would.
 
@@ -100,6 +102,11 @@ raised_nothing() {
     [[ -z $(cat "$out"/run*/errors) ]] || say "stderr: $(cat "$out"/run*/errors | sort | uniq -c)"
 }
 
+usage() { # WHEN
+    local footprint
+    footprint=$(footprint -p "$pid" 2>/dev/null | awk '/phys_footprint:/ { print $2 $3; exit }')
+    say "$1: CPU $(ps -o time= -p "$pid" | xargs), RSS $(ps -o rss= -p "$pid" | xargs) KB, footprint ${footprint:-unknown}, heap in use $(heap -s "$pid" 2>/dev/null | sed -n 's/^All zones: .*(\([0-9]* bytes\)).*/\1/p'), threads $(ps -M -p "$pid" | tail -n +2 | wc -l | xargs)"
+}
 camera() { start scripts/guest/promptlab.sh camera "$@"; }
 none_is_up() {
     ! windows --json | jq -e 'any(.[]; .bundleID | IN("com.apple.UserNotificationCenter", "com.apple.SecurityAgent"))' >/dev/null
@@ -263,15 +270,10 @@ idle)
     minutes=${2:?minutes}
     launch watch --json
     expect 5 '.[0].event == "ready"' "ready"
-    usage() { # MINUTE
-        local footprint
-        footprint=$(footprint -p "$pid" 2>/dev/null | awk '/phys_footprint:/ { print $2 $3; exit }')
-        say "minute $1: CPU $(ps -o time= -p "$pid" | xargs), RSS $(ps -o rss= -p "$pid" | xargs) KB, footprint ${footprint:-unknown}, threads $(ps -M -p "$pid" | tail -n +2 | wc -l | xargs)"
-    }
-    usage 0
+    usage "minute 0"
     for ((minute = 1; minute <= minutes; minute++)); do
         sleep 60
-        usage "$minute"
+        usage "minute $minute"
     done
     names_are ready
     say "a prompt each minute"
@@ -286,11 +288,30 @@ idle)
         stop "$started"
         forget
         sleep 45
-        usage "$minute"
+        usage "minute $minute"
     done
     events "map(select(.event == \"cleared\")) | length == $minutes" >/dev/null || fail "not every prompt was seen"
     end_watch
     result="$minutes minutes idle and $minutes prompts: $(grep 'minute' "$out/test.log" | tail -2 | head -1 | cut -d' ' -f2-)"
+    ;;
+
+many)
+    number=${2:?number}
+    launch watch --json
+    expect 5 '.[0].event == "ready"' "ready"
+    usage "prompt 0"
+    for ((count = 1; count <= number; count++)); do
+        camera
+        # Named means that the log was read.
+        wait_for 40 events "map(select(.event == \"updated\")) | length == $count" >/dev/null || fail "prompt $count was not named"
+        dismiss_all
+        wait_for 5 events "map(select(.event == \"cleared\")) | length == $count" >/dev/null || fail "prompt $count did not clear"
+        stop "$started"
+        forget
+        ((count % 5)) || usage "prompt $count"
+    done
+    end_watch
+    result="$number prompts: $(grep ' prompt ' "$out/test.log" | tail -1 | cut -d' ' -f2-)"
     ;;
 *) exit 64 ;;
 esac

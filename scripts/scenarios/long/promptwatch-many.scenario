@@ -1,0 +1,4 @@
+# Memory over sixty prompts in a row.
+test: scripts/guest/promptwatch.sh many 60
+within: 1500
+sip: yes
