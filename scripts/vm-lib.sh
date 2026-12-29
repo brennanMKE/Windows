@@ -9,6 +9,8 @@
 #   vm_exec SECONDS CMD...       run a command in the guest; 124 on timeout
 #   vm_exec_logged FILE SECONDS CMD...   the same, with output also in FILE
 #   vm_restart                   shut the clone down and boot it again
+#   vm_record_grants FILE        save the guest's privacy grants; before SIP
+#   vm_enable_sip                turn SIP on in the clone, restart, and check
 #   vm_copy_out NAME DIR         copy the contents of ~/NAME out of the guest
 #   vm_cleanup                   runs by itself on every exit
 #
@@ -97,17 +99,29 @@ vm_start() {
     vm_boot
 }
 
+vm_run() {
+    tart run "$VM_CLONE" --no-graphics --no-audio --no-clipboard \
+        --dir=run:"$VM_SHARE_DIR":ro >"$VM_TMP/tart-run.log" 2>&1 &
+    VM_RUN_PID=$!
+}
+
 vm_boot() {
     local deadline=$((SECONDS + VM_BOOT_TIMEOUT))
     vm_log "Booting $VM_CLONE"
-    tart run "$VM_CLONE" --no-graphics --no-audio --no-clipboard \
-        --dir=run:"$VM_SHARE_DIR":ro >>"$VM_TMP/tart-run.log" 2>&1 &
-    VM_RUN_PID=$!
+    vm_run
 
     # Ready means that the desktop session is up, not only the guest agent.
     until vm_exec 10 /bin/sh -c \
         '[ "$(stat -f %Su /dev/console)" = "$(id -un)" ] && pgrep -x Dock' >/dev/null 2>&1; do
         if ! kill -0 "$VM_RUN_PID" 2>/dev/null; then
+            # Just after a shutdown, macOS can still count the old VM against
+            # its limit of two while another project has the second one.
+            if grep -q 'exceeds the system limit' "$VM_TMP/tart-run.log" &&
+                ((SECONDS < deadline)); then
+                sleep 3
+                vm_run
+                continue
+            fi
             vm_log "The VM stopped while booting:"
             cat "$VM_TMP/tart-run.log" >&2
             return 1
@@ -158,6 +172,50 @@ vm_restart() {
         sleep 1
     done
     vm_boot
+}
+
+# Privacy (TCC) grants that the image already holds can hide a prompt too.
+# auth_value 0 is denied, 2 is allowed. With SIP on, the databases are closed
+# to everyone without Full Disk Access.
+vm_record_grants() {
+    # shellcheck disable=SC2016
+    vm_exec 30 /bin/sh -c 'for home in "$HOME" ""; do
+        [ -n "$home" ] && echo "== user database" || echo "== system database"
+        sudo sqlite3 -readonly -header \
+            "$home/Library/Application Support/com.apple.TCC/TCC.db" \
+            "SELECT service, client, auth_value, auth_reason,
+                indirect_object_identifier AS target
+             FROM access ORDER BY service, client" || exit 1
+    done' >"$1" 2>&1
+}
+
+# The shared image has SIP off, and then file-access prompts never appear.
+# csrutil asks for confirmation and for the guest's account, on a terminal.
+vm_enable_sip() {
+    vm_log "Turning on SIP in $VM_CLONE"
+    # shellcheck disable=SC2016
+    vm_exec 120 /bin/sh -c '
+        [ "$(/usr/sbin/sysctl -n kern.hv_vmm_present)" = 1 ] || exit 1
+        exec /usr/bin/expect -c "$1"' sh '
+        set timeout 60
+        spawn sudo /usr/bin/csrutil enable
+        expect {
+            "y/n" { send "y\r"; exp_continue }
+            "Authorized user" { send "admin\r"; exp_continue }
+            "Password" { send "admin\r"; exp_continue }
+            timeout { exit 1 }
+            eof
+        }
+        exit [lindex [wait] 3]' >"$VM_TMP/csrutil.log" 2>&1 || {
+        vm_log "csrutil failed:"
+        cat "$VM_TMP/csrutil.log" >&2
+        return 1
+    }
+    vm_restart || return 1
+    if [[ $(vm_exec 10 /usr/bin/csrutil status) != *"status: enabled."* ]]; then
+        vm_log "SIP is still off after the restart"
+        return 1
+    fi
 }
 
 vm_copy_out() {
