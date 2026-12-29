@@ -1,0 +1,14 @@
+{
+  "build": "25G83",
+  "endedBy": "killed",
+  "macOS": "26.6.2",
+  "prompts": [
+    {
+      "kind": "automation",
+      "program": "PromptLab"
+    }
+  ],
+  "promptsAfter": [],
+  "screen": "locked",
+  "sip": true
+}

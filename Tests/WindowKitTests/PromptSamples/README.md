@@ -1,0 +1,1 @@
+Window lists and log lines that macOS gave around real prompts, recorded in a disposable VM by `scripts/record-samples.sh`. Its `--help` describes the files. Do not edit them by hand: record again. [docs/prompt-kinds.md](../../../docs/prompt-kinds.md) sums them up.

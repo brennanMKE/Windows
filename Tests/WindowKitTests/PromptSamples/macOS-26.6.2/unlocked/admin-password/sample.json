@@ -1,0 +1,14 @@
+{
+  "build": "25G83",
+  "endedBy": "refused",
+  "macOS": "26.6.2",
+  "prompts": [
+    {
+      "kind": "admin-password",
+      "program": "PromptLab"
+    }
+  ],
+  "promptsAfter": [],
+  "screen": "unlocked",
+  "sip": true
+}

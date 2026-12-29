@@ -1,0 +1,30 @@
+{
+  "build": "25G83",
+  "endedBy": "killed",
+  "macOS": "26.6.2",
+  "prompts": [
+    {
+      "kind": "camera",
+      "program": "PromptLab"
+    },
+    {
+      "kind": "keychain",
+      "program": "PromptLab"
+    },
+    {
+      "kind": "admin-password",
+      "program": "PromptLab"
+    },
+    {
+      "kind": "accessibility",
+      "program": "PromptLab"
+    },
+    {
+      "kind": "gatekeeper",
+      "program": "GatekeeperSample"
+    }
+  ],
+  "promptsAfter": [],
+  "screen": "locked",
+  "sip": true
+}

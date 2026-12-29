@@ -1,0 +1,8 @@
+2026-12-29 05:02:55.718 Df tccd[413:a6c] [com.apple.TCC:access] AUTHREQ_RESULT: msgID=659.3, authValue=0, authReason=13, authVersion=1, desired_auth=0, error=(null),
+2026-12-29 05:02:55.731 E  authd[230:4c6] [com.apple.Authorization:authd] Evaluate cancelled or failed -60008 (engine 21)
+2026-12-29 05:02:55.731 E  authd[230:4c6] [com.apple.Authorization:authd] Evaluate returned -60008, returning errAuthorizationInternal (engine 21)
+2026-12-29 05:02:55.731 Df securityd[134:2de] [com.apple.securityd:kcacl] user did not approve 'allow' for /HOME/verify-bin/PromptLab.app(696): MacOSError: MacOS error: -60008
+2026-12-29 05:02:55.753 I  syspolicyd[252:634] [com.apple.launchservices:code-evaluation] handle prompt response=Error, op.ident=F0EC4B97-DA14-40BA-A734-3583B9D895C6, info.ident=B8AF3F5E-DE69-44FA-9481-869704C6118D, info={<private>}
+2026-12-29 05:02:55.779 E  syspolicyd[252:1196] [com.apple.syspolicy.exec:default] Terminating process due to Gatekeeper rejection: 769, <private>
+2026-12-29 05:02:55.779 I  syspolicyd[252:542] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1
+2026-12-29 05:02:55.779 I  syspolicyd[252:542] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1

@@ -1,0 +1,14 @@
+{
+  "build": "25G83",
+  "endedBy": "",
+  "macOS": "26.6.2",
+  "prompts": [],
+  "promptsAfter": [
+    {
+      "kind": "gatekeeper",
+      "program": "GatekeeperSample"
+    }
+  ],
+  "screen": "unlocked",
+  "sip": true
+}

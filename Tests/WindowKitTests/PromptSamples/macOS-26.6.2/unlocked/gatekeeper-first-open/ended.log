@@ -1,0 +1,6 @@
+2026-12-29 04:57:29.981 I  syspolicyd[258:2bcd] [com.apple.launchservices:code-evaluation] handle prompt response=Cancel, op.ident=64A2FC59-8CE1-498D-BF63-916F82DED0AD, info.ident=EBE0C665-5253-41BD-8A8E-3729C258D926, info={<private>}
+2026-12-29 04:57:29.982 Df tccd[196:1af4] [com.apple.TCC:access] AUTHREQ_ATTRIBUTION: msgID=258.4, attribution={accessing={TCCDProcess: identifier=com.apple.FileMerge, pid=2073, auid=501, euid=501, binary_path=/TMP/AppTranslocation/9E8B1355-51AB-4271-9D2F-3660967AE65E/d/GatekeeperSample.app/Contents/MacOS/FileMerge}, requesting={TCCDProcess: identifier=com.apple.syspolicyd, pid=258, auid=0, euid=0, binary_path=/usr/libexec/syspolicyd}, },
+2026-12-29 04:57:29.988 Df tccd[196:1af4] [com.apple.TCC:access] AUTHREQ_RESULT: msgID=258.4, authValue=0, authReason=5, authVersion=1, desired_auth=0, error=(null),
+2026-12-29 04:57:29.988 E  syspolicyd[258:2bce] [com.apple.syspolicy.exec:default] Terminating process due to Gatekeeper rejection: 2073, <private>
+2026-12-29 04:57:29.990 I  syspolicyd[258:2bcd] [com.apple.syspolicy.exec:default] GK eval - was allowed: 1, show prompt: 1
+2026-12-29 04:57:29.990 I  syspolicyd[258:2bcd] [com.apple.syspolicy.exec:default] GK eval - was allowed: 1, show prompt: 1

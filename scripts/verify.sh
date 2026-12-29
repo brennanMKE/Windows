@@ -169,13 +169,7 @@ done
 # On the host, where the build folder is kept: that takes seconds, and a clone
 # would have to fetch and build everything. Nothing that is built runs here.
 mark "Building"
-{
-    swift build --package-path "$src" --scratch-path "$repo/build/verify/build" &&
-        bin=$(swift build --package-path "$src" --scratch-path "$repo/build/verify/build" --show-bin-path) &&
-        find "$bin" -maxdepth 1 -type f -perm +111 ! -name '*.*' ! -name PromptLab -exec cp {} "$share/bin/" \; &&
-        "$src/scripts/bundle-promptlab.sh" "$bin/PromptLab" "$share/bin" &&
-        swiftc -O -target arm64-apple-macosx26.0 "$src/scripts/guest/prompt-ui.swift" -o "$share/bin/prompt-ui"
-} >"$out/build.log" 2>&1 || {
+vm_build_tools "$src" "$repo/build/verify/build" "$share/bin" >"$out/build.log" 2>&1 || {
     tail -20 "$out/build.log" >&2
     give_up FAIL "the build failed"
 }
@@ -183,14 +177,6 @@ mark "Building"
 # --- The VM ---
 
 vm_ready='' vm_sip=no
-
-prepare_guest() { # first|again
-    mark "Preparing the guest"
-    # shellcheck disable=SC2016
-    vm_exec 90 /bin/zsh -c 'mkdir -p ~/src ~/verify ~/verify-bin && tar -x -C ~/src -f "$1/src.tar" &&
-        cp -R "$1"/bin/* ~/verify-bin/ && ~/src/scripts/guest/scenario.sh prepare "$2"' \
-        zsh "$VM_SHARE" "$1"
-}
 
 # Have a clone with SIP as asked ($1). Turning it on takes a restart, and it is
 # never turned off again, so that needs a new clone.
@@ -200,14 +186,16 @@ need_vm() {
         mark "Starting a clone"
         vm_sip=no
         if [[ -z $VM_LEASED ]]; then vm_start "$share"; else vm_replace; fi || return 1
-        prepare_guest first || return 1
+        mark "Preparing the guest"
+        vm_prepare_guest first || return 1
         vm_ready=1
     fi
     if [[ $1 == yes && $vm_sip == no ]]; then
         mark "Turning on SIP"
         vm_ready=''
         vm_enable_sip || return 1
-        prepare_guest again || return 1
+        mark "Preparing the guest"
+        vm_prepare_guest again || return 1
         vm_ready=1 vm_sip=yes
     fi
 }

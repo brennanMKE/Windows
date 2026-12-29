@@ -1,0 +1,184 @@
+[
+  {
+    "appName" : "UserNotificationCenter",
+    "bounds" : {
+      "height" : 218,
+      "width" : 260,
+      "x" : 382,
+      "y" : 118
+    },
+    "bundleID" : "com.apple.UserNotificationCenter",
+    "layer" : 8,
+    "pid" : 1122,
+    "title" : "",
+    "windowID" : 38
+  },
+  {
+    "appName" : "Control Center",
+    "bounds" : {
+      "height" : 30,
+      "width" : 31,
+      "x" : 798,
+      "y" : 0
+    },
+    "bundleID" : "com.apple.controlcenter",
+    "layer" : 25,
+    "pid" : 418,
+    "title" : "Item-0",
+    "windowID" : 35
+  },
+  {
+    "appName" : "Control Center",
+    "bounds" : {
+      "height" : 30,
+      "width" : 42,
+      "x" : 829,
+      "y" : 0
+    },
+    "bundleID" : "com.apple.controlcenter",
+    "layer" : 25,
+    "pid" : 418,
+    "title" : "BentoBox-0",
+    "windowID" : 33
+  },
+  {
+    "appName" : "Control Center",
+    "bounds" : {
+      "height" : 30,
+      "width" : 153,
+      "x" : 871,
+      "y" : 0
+    },
+    "bundleID" : "com.apple.controlcenter",
+    "layer" : 25,
+    "pid" : 418,
+    "title" : "Clock",
+    "windowID" : 31
+  },
+  {
+    "appName" : "Window Server",
+    "bounds" : {
+      "height" : 30,
+      "width" : 1024,
+      "x" : 0,
+      "y" : 0
+    },
+    "bundleID" : "<none>",
+    "layer" : 24,
+    "pid" : 197,
+    "title" : "Menubar",
+    "windowID" : 14
+  },
+  {
+    "appName" : "Dock",
+    "bounds" : {
+      "height" : 768,
+      "width" : 1024,
+      "x" : 0,
+      "y" : 0
+    },
+    "bundleID" : "com.apple.dock",
+    "layer" : 20,
+    "pid" : 417,
+    "title" : "Dock",
+    "windowID" : 6
+  },
+  {
+    "appName" : "Notification Center",
+    "bounds" : {
+      "height" : 180,
+      "width" : 360,
+      "x" : 8,
+      "y" : 218
+    },
+    "bundleID" : "com.apple.notificationcenterui",
+    "layer" : -2147483601,
+    "pid" : 493,
+    "title" : "Featured",
+    "windowID" : 34
+  },
+  {
+    "appName" : "Notification Center",
+    "bounds" : {
+      "height" : 180,
+      "width" : 180,
+      "x" : 188,
+      "y" : 38
+    },
+    "bundleID" : "com.apple.notificationcenterui",
+    "layer" : -2147483601,
+    "pid" : 493,
+    "title" : "Forecast",
+    "windowID" : 32
+  },
+  {
+    "appName" : "Notification Center",
+    "bounds" : {
+      "height" : 180,
+      "width" : 180,
+      "x" : 8,
+      "y" : 38
+    },
+    "bundleID" : "com.apple.notificationcenterui",
+    "layer" : -2147483601,
+    "pid" : 493,
+    "title" : "Month",
+    "windowID" : 30
+  },
+  {
+    "appName" : "Window Server",
+    "bounds" : {
+      "height" : 65,
+      "width" : 1024,
+      "x" : 0,
+      "y" : 0
+    },
+    "bundleID" : "<none>",
+    "layer" : -2147483602,
+    "pid" : 197,
+    "title" : "underbelly",
+    "windowID" : 15
+  },
+  {
+    "appName" : "Finder",
+    "bounds" : {
+      "height" : 768,
+      "width" : 1024,
+      "x" : 0,
+      "y" : 0
+    },
+    "bundleID" : "com.apple.finder",
+    "layer" : -2147483603,
+    "pid" : 420,
+    "title" : "",
+    "windowID" : 20
+  },
+  {
+    "appName" : "Dock",
+    "bounds" : {
+      "height" : 768,
+      "width" : 1024,
+      "x" : 0,
+      "y" : 0
+    },
+    "bundleID" : "com.apple.dock",
+    "layer" : -2147483624,
+    "pid" : 417,
+    "title" : "Wallpaper-",
+    "windowID" : 7
+  },
+  {
+    "appName" : "Window Server",
+    "bounds" : {
+      "height" : 768,
+      "width" : 1024,
+      "x" : 0,
+      "y" : 0
+    },
+    "bundleID" : "<none>",
+    "layer" : -2147483626,
+    "pid" : 197,
+    "title" : "Display 1 Backstop",
+    "windowID" : 2
+  }
+]

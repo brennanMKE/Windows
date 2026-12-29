@@ -50,7 +50,9 @@ let package = Package(
         ),
         .testTarget(
             name: "WindowKitTests",
-            dependencies: ["WindowKit"]
+            dependencies: ["WindowKit"],
+            // Recorded in a VM by scripts/record-samples.sh.
+            resources: [.copy("PromptSamples")]
         ),
         .testTarget(
             name: "PromptLabKitTests",

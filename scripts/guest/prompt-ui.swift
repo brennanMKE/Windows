@@ -73,7 +73,12 @@ let prompts = owners
     .flatMap { app -> [AXUIElement] in
         attribute(AXUIElementCreateApplication(app.processIdentifier), kAXWindowsAttribute) ?? []
     }
+    // While the screen is locked, macOS gives the application itself instead of
+    // each window, and it would be its own child without end.
+    .filter { attribute($0, kAXRoleAttribute) == kAXWindowRole }
     .map(Prompt.init)
+    // Gatekeeper's progress window asks nothing, and can stay behind the dialog.
+    .filter { !($0.texts.first ?? "").hasPrefix("Verifying \u{201C}") }
 
 switch CommandLine.arguments.dropFirst().first {
 case "read":

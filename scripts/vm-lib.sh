@@ -14,6 +14,10 @@
 #   vm_enable_sip                turn SIP on in the clone, restart, and check
 #   vm_replace                   delete the clone and boot a new one, under the
 #                                same lease; grants and SIP start over
+#   vm_build_tools SRC BUILD_DIR BIN_DIR   build SRC on the host and put the
+#                                tools for the guest into BIN_DIR
+#   vm_prepare_guest first|again   put src.tar and bin/ from the share in place
+#                                and clear the guest's screen; after each boot
 #   vm_copy_out NAME DIR         copy the contents of ~/NAME out of the guest
 #   vm_cleanup                   runs by itself on every exit
 #
@@ -263,6 +267,26 @@ vm_enable_sip() {
         vm_log "SIP is still off after the restart"
         return 1
     fi
+}
+
+# Nothing that is built runs on the host.
+vm_build_tools() {
+    local bin tool
+    mkdir -p "$3" &&
+        swift build --package-path "$1" --scratch-path "$2" &&
+        bin=$(swift build --package-path "$1" --scratch-path "$2" --show-bin-path) &&
+        find "$bin" -maxdepth 1 -type f -perm +111 ! -name '*.*' ! -name PromptLab -exec cp {} "$3/" \; &&
+        "$1/scripts/bundle-promptlab.sh" "$bin/PromptLab" "$3" || return 1
+    for tool in prompt-ui vm-screen; do
+        swiftc -O -target arm64-apple-macosx26.0 "$1/scripts/guest/$tool.swift" -o "$3/$tool" || return 1
+    done
+}
+
+vm_prepare_guest() {
+    # shellcheck disable=SC2016
+    vm_exec 90 /bin/zsh -c 'mkdir -p ~/src ~/verify ~/verify-bin && tar -x -C ~/src -f "$1/src.tar" &&
+        cp -R "$1"/bin/* ~/verify-bin/ && ~/src/scripts/guest/scenario.sh prepare "$2"' \
+        zsh "$VM_SHARE" "$1"
 }
 
 vm_copy_out() {

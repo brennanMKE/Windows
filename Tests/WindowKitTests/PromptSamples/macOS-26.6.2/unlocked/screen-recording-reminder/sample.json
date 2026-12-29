@@ -1,0 +1,14 @@
+{
+  "build": "25G83",
+  "endedBy": "allowed",
+  "macOS": "26.6.2",
+  "prompts": [
+    {
+      "kind": "screen-recording-reminder",
+      "program": "tart-guest-agent"
+    }
+  ],
+  "promptsAfter": [],
+  "screen": "unlocked",
+  "sip": false
+}

@@ -1,0 +1,8 @@
+2026-12-29 05:03:08.102 I  nehelper[215:1b32] [com.apple.networkextension:] User responded with local network: 0
+2026-12-29 05:03:08.106 I  nehelper[215:4de] [com.apple.networkextension:] Got local network response: 0, delivering reply
+2026-12-29 05:03:08.106 I  mDNSResponder[224:4b8] [com.apple.mdns:trust] Local network alert policy status 'denied' for (co.sstools.PromptLab).
+2026-12-29 05:03:09.397 I  authd[230:1b5a] [com.apple.Authorization:authd] Process /usr/libexec/mdmclient (PID 1189) evaluates 1 rights with flags 00000002 (engine 26, token 19): (
+    "com.apple.ServiceManagement.daemons.modify"
+)
+2026-12-29 05:03:09.397 I  authd[230:1b5a] [com.apple.Authorization:authd] Creator of authorization has uid == 0, granting right com.apple.ServiceManagement.daemons.modify (engine 26)
+2026-12-29 05:03:09.397 Df authd[230:1b5a] [com.apple.Authorization:authd] Succeeded authorizing right 'com.apple.ServiceManagement.daemons.modify' by client '/usr/libexec/mdmclient' [1189] for authorization created by '/usr/libexec/mdmclient' [1189] (2,0) (engine 26)

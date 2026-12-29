@@ -1,0 +1,5 @@
+2026-12-29 05:05:20.093 I  CoreServicesUIAgent[2696:3672] [com.apple.launchservices:open] LAUNCH: Successful launched 0x0-0x6e06e pid=2698 co.sstools.GatekeeperSample (quarantined)  '<private>'
+2026-12-29 05:05:20.214 I  syspolicyd[252:3687] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1
+2026-12-29 05:05:20.215 I  syspolicyd[252:3687] [com.apple.launchservices:code-evaluation] present prompt: uid=501, conn=yes, type=NotDeveloperID, op.ident=47917CBA-020E-4CD7-9160-C987AACA8C58, info.ident=CF811C2D-9521-40AD-AECE-67D0769CB6AA, info={<private>}
+2026-12-29 05:05:20.215 Df syspolicyd[252:3687] [com.apple.syspolicy.exec:default] Prompt shown (6, 0), waiting for response: PST: (path: d399691599eefc06), (team: (null)), (id: co.sstools.GatekeeperSample), (bundle_id: co.sstools.GatekeeperSample)
+2026-12-29 05:05:20.215 A  CoreServicesUIAgent[2696:3674] present code-evaluation prompt

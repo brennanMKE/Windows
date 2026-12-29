@@ -1,0 +1,20 @@
+2026-12-29 04:57:35.174 I  CoreServicesUIAgent[386:2c0e] [com.apple.launchservices:open] LAUNCH: Successful launched 0x0-0x4e04e pid=2188 co.sstools.GatekeeperSample (quarantined)  '<private>'
+2026-12-29 04:57:35.390 I  syspolicyd[258:2dcd] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1
+2026-12-29 04:57:35.390 I  syspolicyd[258:2dcd] [com.apple.launchservices:code-evaluation] present prompt: uid=501, conn=yes, type=NotDeveloperID, op.ident=9A20CBB0-F65E-4750-8FCE-F046E7E56423, info.ident=EF7102C4-18A9-4BA4-9D4A-053C36170B6C, info={<private>}
+2026-12-29 04:57:35.390 Df syspolicyd[258:2dcd] [com.apple.syspolicy.exec:default] Prompt shown (6, 0), waiting for response: PST: (path: bc333ace8f8dc90f), (team: (null)), (id: co.sstools.GatekeeperSample), (bundle_id: co.sstools.GatekeeperSample)
+2026-12-29 04:57:35.390 A  CoreServicesUIAgent[386:2c30] present code-evaluation prompt
+2026-12-29 04:57:36.969 I  authd[235:2c22] [com.apple.Authorization:authd] Process /usr/libexec/mdmclient (PID 2220) evaluates 1 rights with flags 00000002 (engine 29, token 21): (
+    "com.apple.ServiceManagement.daemons.modify"
+)
+2026-12-29 04:57:36.970 I  authd[235:2c22] [com.apple.Authorization:authd] Creator of authorization has uid == 0, granting right com.apple.ServiceManagement.daemons.modify (engine 29)
+2026-12-29 04:57:36.970 Df authd[235:2c22] [com.apple.Authorization:authd] Succeeded authorizing right 'com.apple.ServiceManagement.daemons.modify' by client '/usr/libexec/mdmclient' [2220] for authorization created by '/usr/libexec/mdmclient' [2220] (2,0) (engine 29)
+2026-12-29 04:57:37.001 I  authd[235:29d8] [com.apple.Authorization:authd] Process /usr/libexec/mdmclient (PID 2220) evaluates 1 rights with flags 00000013 (engine 30, token 20): (
+    "system.privilege.admin"
+)
+2026-12-29 04:57:37.001 I  authd[235:29d8] [com.apple.Authorization:authd] Creator of authorization has uid == 0, granting right system.privilege.admin (engine 30)
+2026-12-29 04:57:37.001 Df authd[235:29d8] [com.apple.Authorization:authd] Succeeded authorizing right 'system.privilege.admin' by client '/usr/libexec/mdmclient' [2220] for authorization created by '/usr/libexec/mdmclient' [2220] (13,0) (engine 30)
+2026-12-29 04:57:37.223 I  authd[235:29d8] [com.apple.Authorization:authd] Process /System/Library/PrivateFrameworks/SystemMigration.framework/Versions/A/Resources/systemmigrationd (PID 2230) evaluates 1 rights with flags 00000002 (engine 31, token 22): (
+    "com.apple.ServiceManagement.daemons.modify"
+)
+2026-12-29 04:57:37.223 I  authd[235:29d8] [com.apple.Authorization:authd] Creator of authorization has uid == 0, granting right com.apple.ServiceManagement.daemons.modify (engine 31)
+2026-12-29 04:57:37.223 Df authd[235:29d8] [com.apple.Authorization:authd] Succeeded authorizing right 'com.apple.ServiceManagement.daemons.modify' by client '/System/Library/PrivateFrameworks/SystemMigration.framework/Versions/A/Resources/systemmigrationd' [2230] for authorization created by '/System/Library/PrivateFrameworks/SystemMigration.framework/Versions/A/Resources/systemmigrationd' [2230] (2,0) (engine 31)
