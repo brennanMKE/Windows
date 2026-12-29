@@ -394,7 +394,7 @@ import WindowKit
     // MARK: - The samples that others test with
 
     private static let samples = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent().appending(path: "../../issues/0024").standardized
+        .deletingLastPathComponent().appending(path: "../../issues").standardized
 
     private func lines(_ file: String) throws -> [String] {
         try String(contentsOf: Self.samples.appending(path: file), encoding: .utf8).split(separator: "\n").map(String.init)
@@ -402,7 +402,7 @@ import WindowKit
 
     @Test func theSampleEventsFitTheFormat() throws {
         var reader = EventReader(), sizes: [Int] = []
-        for line in try lines("sample-events.jsonl") {
+        for line in try lines("0024/sample-events.jsonl") {
             try reader.read(line)
             sizes.append(reader.open.count)
         }
@@ -411,12 +411,40 @@ import WindowKit
 
     @Test func theSampleEventsForConfidenceFitTheFormat() throws {
         var reader = EventReader(), sizes: [Int] = []
-        for line in try lines("sample-events-confidence.jsonl") {
+        for line in try lines("0024/sample-events-confidence.jsonl") {
             try reader.read(line)
             sizes.append(reader.open.count)
         }
         #expect(sizes == [0, 1, 1, 0, 1, 0, 1, 0])
         #expect(reader.isReady && reader.isComplete)
+    }
+
+    @Test func theSampleEventsForSessionsFitTheFormat() throws {
+        var reader = EventReader(), sizes: [Int] = []
+        for line in try lines("0026/sample-events-sessions.jsonl") {
+            try reader.read(line)
+            sizes.append(reader.open.count)
+        }
+        #expect(sizes == [0, 1, 1, 2, 2, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0])
+        #expect(reader.isReady && reader.isComplete)
+    }
+
+    /// The same steps, without the names of programs, give the same events in the same order.
+    @Test func theSampleEventsForSessionsAreInTheOrderOfTheTool() throws {
+        let next = window(id: 9, pid: 200, bundleID: "com.apple.SecurityAgent", layer: 1000)
+        let steps: [([WindowInfo], ScreenSession)] = [
+            ([], .inFront), ([alert], .inFront), ([alert, password], .inFront), ([password], .behind), ([], .behind),
+            ([next], .behind), ([next], .inFront), ([], .inFront), ([], .loginWindow), ([], .inFront),
+        ]
+        var events: [String] = []
+        for (windows, session) in steps {
+            run.show(windows, session: session)
+            events += try run.look().map { "\($0["event"]!) \($0["reason"] ?? "")" }
+        }
+        let sample = try lines("0026/sample-events-sessions.jsonl").map {
+            try #require(try JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any])
+        }
+        #expect(sample.map { "\($0["event"]!) \($0["reason"] ?? "")" }.filter { $0 != "updated " } == events)
     }
 
     /// For the lines of a run in a VM: PROMPTWATCH_EVENTS is a file with them.
