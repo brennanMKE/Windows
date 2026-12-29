@@ -27,11 +27,24 @@ public enum ScreenLock {
         return windows()?.contains(where: isShield) ?? false
     }
 
+    /// Whether a window is one that macOS puts up only while the screen is locked.
+    ///
+    /// Before macOS 26, loginwindow owned the shield. Since then the window server
+    /// owns it, and it follows only when the display is turned off. What is there
+    /// from the start of a lock are loginwindow's own windows, with the layers 2004
+    /// and 2001. Its log-out dialog has the layer 1000.
+    ///
     /// The title alone is not enough: any app can have a window whose title ends
     /// in "Shield", such as a browser tab.
     static func isShield(_ window: RawWindow) -> Bool {
-        window[kCGWindowOwnerName as String] as? String == "loginwindow"
-            && ((window[kCGWindowName as String] as? String) ?? "").hasSuffix("Shield")
+        let layer = window[kCGWindowLayer as String] as? Int ?? 0
+        let hasShieldTitle = ((window[kCGWindowName as String] as? String) ?? "").hasSuffix("Shield")
+        switch window[kCGWindowOwnerName as String] as? String {
+        case "loginwindow": return hasShieldTitle || layer > 2000
+        // Above every level that an app is meant to use.
+        case "Window Server": return hasShieldTitle && layer > CGWindowLevelForKey(.maximumWindow)
+        default: return false
+        }
     }
 
     // MARK: - Live

@@ -117,6 +117,7 @@ Gatekeeper's type is `QuarantineFirstOpen`, `NotDeveloperID` (blocked) or `Bundl
 
 - `CGSSessionScreenIsLocked` is set in the session, and `loginwindow` adds windows with the layers 2004 and 2001.
 - When the display is turned off, within a minute, a window titled `Display 1 Shield` follows, with the layer 2147483646. **Its owner is `Window Server`.**
+- `loginwindow` has those two windows only while the screen is locked. They were there 0.3 seconds after the lock, and gone after an unlock. Its log-out dialog has the layer 1000.
 - Prompts stay in the on-screen list: the five of `locked/raised-before` keep window ID, size and layer. The Dock's window leaves it. What the windows of ordinary apps do is not recorded, because no app was open.
 - A prompt raised behind the lock gets its window and its log lines as usual. Windows of `UserNotificationCenter` and `CoreServicesUIAgent` stay tiny, as the table shows.
 - Accessibility returns the application itself instead of its windows, so the text and the buttons cannot be read and nothing can be refused.
