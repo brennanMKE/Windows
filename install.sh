@@ -15,9 +15,22 @@ fi
 # Create bin directory if it doesn't exist
 mkdir -p ~/bin
 
-# Copy executable
-cp ./.build/release/windows ~/bin/
-chmod +x ~/bin/windows
+# Copy a binary under a temporary name, then move it into place. After writing
+# over a signed executable that is running, macOS kills the next start of it.
+# After a move, the running process keeps the old file and the next start uses
+# the new one.
+install_binary() {
+    local name=$1 tmp
+    tmp=$(mktemp ~/bin/.$name.XXXXXX)
+    if ! { cp ./.build/release/$name "$tmp" && chmod 755 "$tmp" &&
+            mv -f "$tmp" ~/bin/$name; }; then
+        rm -f "$tmp"
+        echo "Error: could not install $name to ~/bin/$name" >&2
+        exit 1
+    fi
+}
+
+install_binary windows
 
 # shotd is the screenshot agent. It is installed here but NOT loaded: it only
 # works as a LaunchAgent inside an Aqua session, and it needs Screen Recording
@@ -34,7 +47,8 @@ chmod +x ~/bin/windows
 # Keep SHOTD_IDENTIFIER and the identity stable: changing either is what starts
 # the re-granting over again.
 SHOTD_IDENTIFIER="co.sstools.shotd"
-SHOTD_IDENTITY="Developer ID Application: Brennan Stehling (XV8BAAVZ6V)"
+# SHOTD_IDENTITY in the environment signs with another identity.
+SHOTD_IDENTITY="${SHOTD_IDENTITY:-Developer ID Application: Brennan Stehling (XV8BAAVZ6V)}"
 
 if [ -f ".build/release/shotd" ]; then
     if ! codesign --force --options runtime \
@@ -46,12 +60,13 @@ if [ -f ".build/release/shotd" ]; then
         echo "       Check: security find-identity -v -p codesigning" >&2
         exit 1
     fi
-    cp ./.build/release/shotd ~/bin/
-    chmod +x ~/bin/shotd
+    install_binary shotd
     echo "✓ Successfully installed shotd to ~/bin/shotd"
     echo "  signed as $SHOTD_IDENTIFIER; designated requirement:"
     codesign -d --requirements - ~/bin/shotd 2>&1 | sed -n 's/^designated => /  /p'
     echo "  (agent only -- see Homelab/docs/screenshots.md to load and grant it)"
+    echo "  If the agent is already loaded, the old version runs until you restart it:"
+    echo '    launchctl kickstart -k gui/$(id -u)/co.sstools.shotd'
 fi
 
 echo "✓ Successfully installed windows to ~/bin/windows"

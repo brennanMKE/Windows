@@ -54,8 +54,8 @@ swift build -c release
 Copy the executable to your bin folder:
 
 ```bash
-cp .build/release/windows ~/bin/
-chmod +x ~/bin/windows
+cp .build/release/windows ~/bin/windows.new
+mv -f ~/bin/windows.new ~/bin/windows
 ```
 
 ## Usage
@@ -234,7 +234,9 @@ shotd --selftest
 ### Setup
 
 `install.sh` installs the binary but does **not** load it, because loading needs
-a plist and the grant needs a human at the machine. Full instructions, the
+a plist and the grant needs a human at the machine. When it replaces a version
+that is already loaded, the old one runs until you restart the agent with the
+command that the script prints. Full instructions, the
 client (`shot`), and the security analysis live in the Homelab repo:
 `docs/screenshots.md`.
 
