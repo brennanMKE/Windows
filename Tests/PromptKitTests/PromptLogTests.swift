@@ -26,6 +26,24 @@ import Testing
         "AUTHREQ_RESULT: msgID=\(id), authValue=0, authReason=2, authVersion=1, desired_auth=0, error=(null),"
     }
 
+    /// A busy Mac logs thousands of checks that have nothing to do with a prompt. This took
+    /// 4.6 seconds when each line had its patterns made anew, and takes a third of one now.
+    @Test func aBusyLogIsSearchedQuickly() {
+        let entries = (0..<2500).flatMap { index in
+            let id = "9.\(index)", process = Self.tccd("Example", 10)
+            return [
+                ("tccd", Self.attribution(id, "responsible=" + process, "accessing=" + process, "requesting=" + process)),
+                ("tccd", Self.result(id)),
+                ("tccd", "REQUEST: tccd_uid=501, sender_pid=10, sender_auid=501, sender_euid=501, function=TCCAccessRequestIndirect, msgID=\(id)"),
+                ("authd", "Process /usr/libexec/example (PID 10) evaluates 1 rights with flags 00000003 (engine \(index), token 21): (\n    \"system.example\"\n)"),
+            ].map { LogEntry(date: Self.start + Double(index) / 100, process: $0.0, pid: 400, thread: 1, message: $0.1) }
+        }
+        // The time of this thread only, because other tests run at the same time.
+        let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        #expect(PromptLog.openRequests(in: entries) == [])
+        #expect(Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start) / 1e9 < 1.5)
+    }
+
     @Test func aWaitingRequestIsNotTheOneOnTheScreen() {
         let first = [("tccd", UInt64(1), Self.prompting("10.1", "kTCCServiceCamera", "A", 10)),
                      ("tccd", 2, Self.prompting("20.1", "kTCCServiceMicrophone", "B", 20))]

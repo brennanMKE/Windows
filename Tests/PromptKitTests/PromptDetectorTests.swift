@@ -142,6 +142,23 @@ import WindowKit
         #expect(try detector.look().map(\.kind) == [.privacy])
     }
 
+    /// All that is kept of prompts that are gone, however many there were.
+    @Test func onlySomeFinishedRequestsAreRemembered() throws {
+        var detector = detector()
+        _ = try detector.look()
+        for number in 1...250 {
+            clock.advance(60)
+            log.recorded = ask("10.\(number)", "kTCCServiceCamera", "A", 10)
+            screen.windows = [window(id: UInt32(number))]
+            _ = try detector.look()
+            detector.readLog()
+            #expect(try detector.look().map(\.kind) == [.camera])
+            screen.windows = []
+            #expect(try detector.look() == [])
+            #expect(detector.finished.count == min(number, PromptDetector.mostFinished))
+        }
+    }
+
     @Test func aRequestWhoseKeeperHasEndedIsNotOpen() throws {
         log.recorded = ask("10.1", "kTCCServiceCamera", "A", 10)
         processes.processes[400] = nil

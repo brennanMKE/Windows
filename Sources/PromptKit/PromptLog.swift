@@ -19,6 +19,16 @@ struct PromptRequest: Equatable, Sendable {
     var isComplete = true
 }
 
+/// What a read of the log says about prompts. Making it can take long if the log is
+/// busy, so make it where nothing waits.
+public struct LogFindings: Sendable {
+    let requests: [PromptRequest]
+
+    public init(_ entries: [LogEntry]) {
+        requests = PromptLog.openRequests(in: entries)
+    }
+}
+
 /// Finds the open requests in log entries. docs/prompt-kinds.md shows the lines.
 ///
 /// A line that has another form than expected is passed over. That leaves a request
@@ -30,6 +40,31 @@ struct PromptLog {
         for entry in entries { log.read(entry) }
         return log.open()
     }
+
+    /// Swift parses a pattern anew each time that its code runs. In the code for a line,
+    /// that took fourteen times as long as all the rest. So they are made once for each read.
+    private struct Patterns {
+        let attribution = /AUTHREQ_ATTRIBUTION: msgID=([\d.]+), attribution=/
+        let prompting = /AUTHREQ_PROMPTING: msgID=([\d.]+), service=(\w+), subject=/
+        let result = /AUTHREQ_RESULT: msgID=([\d.]+),/
+        let indirectRequest = /REQUEST: .*sender_pid=(\d+),.* function=TCCAccessRequestIndirect, msgID=([\d.]+)/
+        let indirectReply = /REPLY: .*function=TCCAccessRequestIndirect, msgID=([\d.]+)/
+        let process = /identifier=(.*?), pid=(\d+), auid=\d+, euid=\d+, (?:responsible_path=.*?, )?binary_path=(.*?)\}(?:,|$)/
+        let keychainPrompt = /displaying keychain prompt for (.*?)\((\d+)\)(?:;|$)/
+        let keychainAnswer = /user (?:approved|did not approve) 'allow' for .*?\((\d+)\)(?:[:,]|$)/
+        let evaluation = /Process (.*) \(PID (\d+)\) evaluates .*\(engine (\d+),/
+        let right = /\n\s+"?([\w.-]+)"?,?/
+        let mechanism = /engine (\d+): running mechanism (\S+)/
+        let engineEnd = /\(engine (\d+)\)$/
+        let localNetwork = /Local network preference not yet set, prompting for (.*) \(([\w.-]+)\)/
+        let launch = /LAUNCH: Successful launched \S+ pid=(\d+) (\S+) \(quarantined\)/
+        let gatekeeperType = /present prompt: .*type=(\w+), op\.ident=([\w-]+),/
+        let gatekeeperShown = /Prompt shown .*, \(id: (.*?)\), \(bundle_id: (\(null\)|.*?)\)/
+        let gatekeeperAnswer = /handle prompt response=.*, op\.ident=([\w-]+),/
+        let gatekeeperEnd = /Terminating process due to Gatekeeper rejection: (\d+),/
+    }
+
+    private let patterns = Patterns()
 
     private struct Attribution {
         var accessing, requesting, responsible: LoggedProcess?
@@ -109,11 +144,11 @@ struct PromptLog {
         let thread = "\(entry.pid):\(entry.thread)"
         func key(_ id: Substring) -> String { "tcc-\(entry.pid)-\(id)" }
 
-        if let match = message.prefixMatch(of: /AUTHREQ_ATTRIBUTION: msgID=([\d.]+), attribution=/) {
-            guard let attribution = Self.attribution(message) else { return }
+        if let match = message.prefixMatch(of: patterns.attribution) {
+            guard let attribution = attribution(message) else { return }
             attributions[key(match.1)] = attribution
             if let pid = (attribution.accessing ?? attribution.requesting)?.pid { askers[pid] = attribution }
-        } else if let match = message.prefixMatch(of: /AUTHREQ_PROMPTING: msgID=([\d.]+), service=(\w+), subject=/) {
+        } else if let match = message.prefixMatch(of: patterns.prompting) {
             let key = key(match.1), service = String(match.2)
             let attribution = attributions[key] ?? requests.first { $0.key == key }.map {
                 Attribution(accessing: $0.accessing, requesting: $0.requesting, responsible: $0.responsible)
@@ -124,7 +159,7 @@ struct PromptLog {
                 // tccd names no accessing process if the requesting one asks for itself.
                 accessing: attribution?.accessing ?? attribution?.requesting,
                 requesting: attribution?.requesting,
-                responsible: Self.process(after: "Resp:", in: message) ?? attribution?.responsible,
+                responsible: process(after: "Resp:", in: message) ?? attribution?.responsible,
                 isComplete: attribution?.requesting != nil))
             threads[thread] = key
             // One at a time. The next is logged at once, and again when its turn comes.
@@ -138,22 +173,22 @@ struct PromptLog {
             guard let key = threads[thread] else { return }
             queued.insert(key)
             if current[entry.pid] == key { current[entry.pid] = nil }
-        } else if let match = message.prefixMatch(of: /AUTHREQ_RESULT: msgID=([\d.]+),/) {
+        } else if let match = message.prefixMatch(of: patterns.result) {
             let key = key(match.1)
             attributions[key] = nil
             end(key)
             queued.remove(key)
             if current[entry.pid] == key { current[entry.pid] = nil }
         } else if let match = message.prefixMatch(
-            of: /REQUEST: .*sender_pid=(\d+),.* function=TCCAccessRequestIndirect, msgID=([\d.]+)/) {
+            of: patterns.indirectRequest) {
             threads[thread] = key(match.2)
             senders[thread] = Int32(match.1)
             chains[thread] = nil
-        } else if let match = message.prefixMatch(of: /REPLY: .*function=TCCAccessRequestIndirect, msgID=([\d.]+)/) {
+        } else if let match = message.prefixMatch(of: patterns.indirectReply) {
             end(key(match.1))
         } else if message.hasPrefix("AttributionChain:") {
             // The thread looks at the app to be controlled too. That one is the sender.
-            guard let chain = Self.attribution(message), let accessing = chain.accessing,
+            guard let chain = attribution(message), let accessing = chain.accessing,
                   accessing.pid != senders[thread], chain.requesting?.pid == senders[thread] else { return }
             chains[thread] = chain
         } else if message.hasPrefix("Prompting for access to indirect object ") {
@@ -187,7 +222,7 @@ struct PromptLog {
 
     /// Nil unless each role is there at most once. A path can hold any text, also one
     /// that looks like another role.
-    private static func attribution(_ message: String) -> Attribution? {
+    private func attribution(_ message: String) -> Attribution? {
         var result = Attribution()
         for (role, path) in [("accessing=", \Attribution.accessing), ("requesting=", \.requesting),
                              ("responsible=", \.responsible)] {
@@ -201,10 +236,9 @@ struct PromptLog {
         return result
     }
 
-    private static func process(after role: String, in message: String) -> LoggedProcess? {
+    private func process(after role: String, in message: String) -> LoggedProcess? {
         guard let start = message.range(of: role + "{TCCDProcess: ") else { return nil }
-        let form = /identifier=(.*?), pid=(\d+), auid=\d+, euid=\d+, (?:responsible_path=.*?, )?binary_path=(.*?)\}(?:,|$)/
-        guard let match = message[start.upperBound...].prefixMatch(of: form) else { return nil }
+        guard let match = message[start.upperBound...].prefixMatch(of: patterns.process) else { return nil }
         return LoggedProcess(pid: Int32(match.2), identifier: String(match.1), path: String(match.3))
     }
 
@@ -226,14 +260,14 @@ struct PromptLog {
 
     private mutating func readKeychain(_ entry: LogEntry) {
         // The longer form of the line goes on with the item's name, which stays here.
-        if let match = entry.message.prefixMatch(of: /displaying keychain prompt for (.*?)\((\d+)\)(?:;|$)/) {
+        if let match = entry.message.prefixMatch(of: patterns.keychainPrompt) {
             // There are two such lines for one prompt.
             guard !isRepeated("keychain-\(match.2)", entry.date) else { return }
             add(PromptRequest(
                 key: Self.key("keychain-\(match.2)", entry.date), owner: .securityAgent, kind: .keychain,
                 shown: entry.date, keeper: Self.keeper(entry),
                 accessing: LoggedProcess(pid: Int32(match.2), path: String(match.1))))
-        } else if let match = entry.message.firstMatch(of: /user (?:approved|did not approve) 'allow' for .*?\((\d+)\)(?:[:,]|$)/) {
+        } else if let match = entry.message.firstMatch(of: patterns.keychainAnswer) {
             requests.removeAll { $0.key.hasPrefix("keychain-\(match.1)-") }
         }
     }
@@ -242,11 +276,11 @@ struct PromptLog {
         let message = entry.message
         func key(_ engine: Substring) -> String { "password-\(entry.pid)-\(engine)" }
 
-        if let match = message.prefixMatch(of: /Process (.*) \(PID (\d+)\) evaluates .*\(engine (\d+),/) {
+        if let match = message.prefixMatch(of: patterns.evaluation) {
             // The rights are on lines of their own. Two or more have no short name.
-            let rights = message.matches(of: /\n\s+"?([\w.-]+)"?,?/).map { String($0.1) }
+            let rights = message.matches(of: patterns.right).map { String($0.1) }
             engines[key(match.3)] = (LoggedProcess(pid: Int32(match.2), path: String(match.1)), rights.count == 1 ? rights[0] : nil)
-        } else if let match = message.prefixMatch(of: /engine (\d+): running mechanism (\S+)/) {
+        } else if let match = message.prefixMatch(of: patterns.mechanism) {
             let key = key(match.1)
             // The step after it, `builtin:authenticate,privileged`, checks the password.
             guard match.2 == "builtin:authenticate" else { return end(key) }
@@ -254,7 +288,7 @@ struct PromptLog {
                 key: key, owner: .securityAgent, kind: .password, permission: engines[key]?.right,
                 shown: entry.date, keeper: Self.keeper(entry), accessing: engines[key]?.client,
                 isComplete: engines[key] != nil))
-        } else if let match = message.firstMatch(of: /\(engine (\d+)\)$/) {
+        } else if let match = message.firstMatch(of: patterns.engineEnd) {
             end(key(match.1))
         }
     }
@@ -262,7 +296,7 @@ struct PromptLog {
     // MARK: - Local Network
 
     private mutating func readLocalNetwork(_ entry: LogEntry) {
-        if let match = entry.message.wholeMatch(of: /Local network preference not yet set, prompting for (.*) \(([\w.-]+)\)/) {
+        if let match = entry.message.wholeMatch(of: patterns.localNetwork) {
             add(PromptRequest(
                 key: Self.key("network-\(match.2)", entry.date), owner: .userNotificationCenter, kind: .localNetwork,
                 shown: entry.date, keeper: Self.keeper(entry),
@@ -285,12 +319,12 @@ struct PromptLog {
         let message = entry.message
         let thread = "\(entry.pid):\(entry.thread)"
         if entry.process == "CoreServicesUIAgent" {
-            if let match = message.prefixMatch(of: /LAUNCH: Successful launched \S+ pid=(\d+) (\S+) \(quarantined\)/) {
+            if let match = message.prefixMatch(of: patterns.launch) {
                 launches.append(Launch(date: entry.date, process: LoggedProcess(pid: Int32(match.1), identifier: String(match.2))))
             }
-        } else if let match = message.prefixMatch(of: /present prompt: .*type=(\w+), op\.ident=([\w-]+),/) {
+        } else if let match = message.prefixMatch(of: patterns.gatekeeperType) {
             gatekeeperTypes[thread] = (String(match.1), String(match.2))
-        } else if let match = message.prefixMatch(of: /Prompt shown .*, \(id: (.*?)\), \(bundle_id: (\(null\)|.*?)\)/) {
+        } else if let match = message.prefixMatch(of: patterns.gatekeeperShown) {
             let type = gatekeeperTypes.removeValue(forKey: thread)
             // From the second start on, one or both can be missing.
             let identifier = [match.2, match.1].first { $0 != "(null)" }.map(String.init)
@@ -298,9 +332,9 @@ struct PromptLog {
                 key: "gatekeeper-\(type?.id ?? thread)", owner: .coreServicesUIAgent, kind: .gatekeeper,
                 permission: type?.type, shown: entry.date, keeper: Self.keeper(entry),
                 accessing: identifier.map { LoggedProcess(identifier: $0) }, isComplete: type != nil))
-        } else if let match = message.prefixMatch(of: /handle prompt response=.*, op\.ident=([\w-]+),/) {
+        } else if let match = message.prefixMatch(of: patterns.gatekeeperAnswer) {
             end("gatekeeper-\(match.1)")
-        } else if let match = message.prefixMatch(of: /Terminating process due to Gatekeeper rejection: (\d+),/) {
+        } else if let match = message.prefixMatch(of: patterns.gatekeeperEnd) {
             launches.removeAll { $0.process.pid == Int32(match.1) }
         }
     }

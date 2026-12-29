@@ -2,10 +2,10 @@ import Foundation
 import PromptKit
 import Synchronization
 
-/// Reads the log on a thread of its own, one read at a time, because that takes a second
-/// and sometimes many. Looking goes on meanwhile.
+/// Reads the log and searches it on a thread of its own, one read at a time, because that
+/// takes a second and sometimes many. Looking goes on meanwhile.
 final class LogReader: Sendable {
-    typealias Finished = (read: PromptDetector.LogRead, result: Result<[LogEntry], any Error>)
+    typealias Finished = (read: PromptDetector.LogRead, result: Result<LogFindings, any Error>)
 
     private let queue = DispatchQueue(label: "log", qos: .userInitiated, autoreleaseFrequency: .workItem)
     private let state = Mutex<(isBusy: Bool, finished: Finished?)>((false, nil))
@@ -22,7 +22,7 @@ final class LogReader: Sendable {
     func start(_ read: PromptDetector.LogRead) {
         state.withLock { $0.isBusy = true }
         queue.async { [self] in
-            let result = Result { try SystemLog().entries(last: read.seconds) }
+            let result = Result { LogFindings(try SystemLog().entries(last: read.seconds)) }
             state.withLock { $0.finished = (read, result) }
             wake.signal()
         }

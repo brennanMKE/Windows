@@ -66,7 +66,8 @@ public struct PromptDetector {
     private var cover: Cover?
     private var coverSince: TimeInterval = 0
     /// Requests whose window is gone. The log does not always say that one has ended.
-    private var finished: [String] = []
+    private(set) var finished: [String] = []
+    static let mostFinished = 100
     /// Why the last read of the log failed, for diagnostics.
     public private(set) var logError: (any Error)?
 
@@ -124,7 +125,7 @@ public struct PromptDetector {
             found[window]!.prompt.isHidden = true
         }
         finished += states.filter { found[$0.key] == nil }.compactMap(\.value.key)
-        finished = finished.suffix(100)
+        finished = finished.suffix(Self.mostFinished)
         states = found
         lastLook = date
         return prompts
@@ -172,11 +173,11 @@ public struct PromptDetector {
     /// next `look()` returns them.
     public mutating func readLog() {
         guard let read = nextRead() else { return }
-        finish(read, with: Result { try log.entries(last: read.seconds) })
+        finish(read, with: Result { LogFindings(try log.entries(last: read.seconds)) })
     }
 
-    /// The read that is due now, or nil. It counts as done. Read the log elsewhere, go on
-    /// looking meanwhile, and hand the result to `finish`. One at a time.
+    /// The read that is due now, or nil. It counts as done. Read the log and make the
+    /// `LogFindings` elsewhere, go on looking meanwhile, and hand them to `finish`. One at a time.
     public mutating func nextRead() -> LogRead? {
         let due = due
         guard !due.isEmpty else { return nil }
@@ -192,15 +193,15 @@ public struct PromptDetector {
     }
 
     /// Adds what the log said to the prompts that were up when the read began.
-    public mutating func finish(_ read: LogRead, with result: Result<[LogEntry], any Error>) {
-        let entries: [LogEntry]
+    public mutating func finish(_ read: LogRead, with result: Result<LogFindings, any Error>) {
+        let findings: LogFindings
         switch result {
-        case .success(let value): (entries, logError) = (value, nil)
+        case .success(let value): (findings, logError) = (value, nil)
         case .failure(let error):
             logError = error
             return
         }
-        let requests = PromptLog.openRequests(in: entries).filter { request in
+        let requests = findings.requests.filter { request in
             // The process that waits for the answer may have ended without a word.
             (request.keeper?.isRunning(in: processes) ?? true) && !finished.contains(request.key)
         }

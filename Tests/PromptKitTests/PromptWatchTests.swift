@@ -49,7 +49,7 @@ import WindowKit
         func readLog() { detector.readLog() }
         func beginRead() -> PromptDetector.LogRead? { detector.nextRead() }
         func endRead(_ read: PromptDetector.LogRead) throws {
-            detector.finish(read, with: .success(try log.entries(last: read.seconds)))
+            detector.finish(read, with: .success(LogFindings(try log.entries(last: read.seconds))))
         }
 
         /// The log says that tool, which Host started, asks for the camera.
