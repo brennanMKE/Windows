@@ -1,4 +1,4 @@
-2026-12-29 05:01:15.603 I  syspolicyd[258:56f9] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1
-2026-12-29 05:01:15.603 I  syspolicyd[258:56f9] [com.apple.launchservices:code-evaluation] present prompt: uid=501, conn=yes, type=NotDeveloperID, op.ident=EE5BF5DC-4BCD-45B5-A15A-D1C222DB799D, info.ident=40EAFEB4-395E-4E8D-B643-FCEA72FDB00B, info={<private>}
-2026-12-29 05:01:15.603 Df syspolicyd[258:56f9] [com.apple.syspolicy.exec:default] Prompt shown (6, 0), waiting for response: PST: (path: a8adabaeb79ba1c8), (team: (null)), (id: co.sstools.GatekeeperSample), (bundle_id: co.sstools.GatekeeperSample)
-2026-12-29 05:01:15.603 A  CoreServicesUIAgent[386:5b89] present code-evaluation prompt
+2026-12-29 06:01:45.101 I  syspolicyd[259:58b8] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1
+2026-12-29 06:01:45.101 I  syspolicyd[259:58b8] [com.apple.launchservices:code-evaluation] present prompt: uid=501, conn=yes, type=NotDeveloperID, op.ident=A96259DB-7328-4755-A4CF-BD2F51311007, info.ident=3C6808D4-DAD0-4C72-B1C0-D27767289AE9, info={<private>}
+2026-12-29 06:01:45.101 Df syspolicyd[259:58b8] [com.apple.syspolicy.exec:default] Prompt shown (6, 0), waiting for response: PST: (path: aed93babd63d808), (team: (null)), (id: co.sstools.GatekeeperSample), (bundle_id: co.sstools.GatekeeperSample)
+2026-12-29 06:01:45.101 A  CoreServicesUIAgent[389:58ff] present code-evaluation prompt

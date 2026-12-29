@@ -54,6 +54,11 @@ let package = Package(
             name: "PromptKit",
             dependencies: ["WindowKit"]
         ),
+        // The detector that scripts/verify.sh tests. install.sh leaves it out.
+        .executableTarget(
+            name: "PromptProbe",
+            dependencies: ["PromptKit"]
+        ),
         .testTarget(
             name: "WindowKitTests",
             dependencies: ["WindowKit", "PromptSamples"],

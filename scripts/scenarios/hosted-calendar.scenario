@@ -1,0 +1,12 @@
+# The same request by a command that another app started. macOS names that app.
+trigger: scripts/guest/promptlab.sh calendar by-tool
+kind: calendar
+program: LabHost
+accessing: lab-tool
+requesting: calaccessd
+responsible: LabHost
+text: “LabHost” would like full access to your Calendar.
+cause: kTCCServiceCalendar co.sstools.LabHost
+within: 15
+sip: yes
+reset: Calendar co.sstools.LabHost

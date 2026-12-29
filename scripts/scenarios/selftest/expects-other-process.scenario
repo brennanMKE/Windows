@@ -1,0 +1,8 @@
+# Wrong on purpose, so it must FAIL: the command opens the folder, not LabHost.
+trigger: open -n -W ~/verify-bin/LabHost.app --args /bin/ls ~/Desktop
+kind: folder
+program: LabHost
+accessing: LabHost
+within: 8
+sip: yes
+reset: SystemPolicyDesktopFolder co.sstools.LabHost

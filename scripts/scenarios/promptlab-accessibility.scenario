@@ -1,7 +1,12 @@
-# An app asks for Accessibility.
+# An app asks for Accessibility. The log never says that such a request has ended, so
+# this fails if it runs less than a minute after hosted-accessibility, as when only
+# these two are run.
 trigger: scripts/guest/promptlab.sh accessibility
 kind: accessibility
 program: PromptLab
+accessing: PromptLab
+requesting: PromptLab
+responsible: PromptLab
 text: “PromptLab” would like to control this computer using accessibility features.
 within: 15
 sip: yes

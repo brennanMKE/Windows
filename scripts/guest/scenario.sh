@@ -152,10 +152,22 @@ run() {
         fi
         seconds=$(perl -e 'printf "%.1f", $ARGV[0] - $ARGV[1]' "$(now)" "$start_time")
         verdict=$(jq -r --slurpfile want "$scenario" '
-            $want[0] as $want | (.checks // ["kind", "program"]) as $checks
+            def fits($want): . as $prompt
+                # Here the asking program does not wait, and is often gone already.
+                | ($want.kind == "accessibility") as $ended
+                | .kind == $want.kind and .confidence == ($want.confidence // "certain")
+                and (.program // "none") == $want.program
+                and all("accessing", "requesting", "responsible";
+                    . as $role | $prompt[$role] as $process
+                    | $want[$role] == null or ($process.name // "none") == $want[$role]
+                        and ($process == null or $process.start != null or $ended))
+                # An app that started the command is among its parents.
+                and ($want.accessing == null or .responsible.pid == null
+                    or .responsible.pid == .accessing.pid or $ended
+                    or any(.accessing.parents[]?; .pid == $prompt.responsible.pid));
+            $want[0] as $want
             | if $want.kind == "none" then (if .prompts == [] then "none so far" else "FAIL" end)
-              elif (.prompts | length) == 1 and
-                all($checks[] as $c | .prompts[0][$c] == $want[$c]; .) then "PASS"
+              elif (.prompts | length) == 1 and (.prompts[0] | fits($want)) then "PASS"
               else "" end' "$dir/detector.json")
         [[ $verdict == FAIL ]] && break
         if perl -e 'exit !($ARGV[0] > $ARGV[1])' "$seconds" "$limit"; then
@@ -187,8 +199,7 @@ run() {
     window_list >"$dir/windows-after.json"
     prompt-ui read >"$dir/prompt.json" 2>"$dir/prompt-ui.log"
     screencapture -x "$dir/screen.png" 2>"$dir/screencapture.log"
-    # The detector may not know what the prompt is for, so the prompt itself and
-    # macOS's log have to confirm it.
+    # The prompt itself and macOS's log have to confirm what the detector says.
     logged=$(causes_logged "$mark" "$dir/causes.log")
     if [[ $verdict == PASS ]]; then
         if [[ -n $words ]] && ! jq -e --arg words "$words" \
@@ -214,19 +225,20 @@ run() {
     jq -n --arg verdict "$verdict" --arg reason "$reason" --arg seconds "$seconds" --arg state "$state" \
         --argjson clean "$clean" --slurpfile want "$scenario" --slurpfile screen "$dir/prompt.json" \
         --slurpfile got <(jq . "$dir/detector.json" 2>/dev/null) '
-        def name(k; p): (k // "a prompt of unknown kind") + " by " + (p // "an unknown program");
+        def name: "\(.kind) by \(.program // "none")"
+            + if (.confidence // "certain") != "certain" then ", \(.confidence)" else "" end
+            + ([("accessing", "requesting", "responsible") as $role
+                | .[$role] | (.name? // .) | strings | "\($role) \(.)"] | map(", " + .) | add // "");
         $want[0] as $want
-        | (["kind", "program"] - ($got[0].checks // ["kind", "program"])) as $unchecked
         | {
             verdict: $verdict, seconds: $seconds, clean: $clean,
             expected: (if $want.kind == "none" then "no prompt"
-                       else name($want.kind; $want.program) end + " within \($want.within) s"),
+                       else ($want | name) end + " within \($want.within) s"),
             actual: (if $reason != "" then $reason
                      elif $got[0].prompts == [] then "no prompt in \($seconds) s, and \($state)"
-                     else ([$got[0].prompts[] | name(.kind; .program)] | join(" and ")) + " after \($seconds) s"
+                     else ([$got[0].prompts[] | name] | join(" and ")) + " after \($seconds) s"
                      end
-                     + if $reason == "" and $got[0].prompts != [] and $unchecked != [] then
-                         " (\($unchecked | join(" and ")) not checked)" else "" end),
+                    ),
             on_screen: ([$screen[0][]?.texts[0]] | join(" and "))
         }' >"$dir/result.json"
 }

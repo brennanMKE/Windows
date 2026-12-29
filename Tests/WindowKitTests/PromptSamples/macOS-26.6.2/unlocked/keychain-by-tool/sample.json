@@ -1,0 +1,15 @@
+{
+  "build": "25G83",
+  "endedBy": "refused",
+  "macOS": "26.6.2",
+  "prompts": [
+    {
+      "accessing": "lab-tool",
+      "kind": "keychain",
+      "program": "lab-tool"
+    }
+  ],
+  "promptsAfter": [],
+  "screen": "unlocked",
+  "sip": true
+}

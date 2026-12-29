@@ -1,2 +1,2 @@
-2026-12-29 05:05:00.799 E  authd[230:3084] [com.apple.Authorization:authd] Evaluate cancelled or failed -60008 (engine 32)
-2026-12-29 05:05:00.799 E  authd[230:3084] [com.apple.Authorization:authd] Evaluate returned -60008, returning errAuthorizationInternal (engine 32)
+2026-12-29 06:05:47.397 E  authd[234:32a2] [com.apple.Authorization:authd] Evaluate cancelled or failed -60008 (engine 34)
+2026-12-29 06:05:47.397 E  authd[234:32a2] [com.apple.Authorization:authd] Evaluate returned -60008, returning errAuthorizationInternal (engine 34)

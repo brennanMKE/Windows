@@ -1,6 +1,6 @@
 # Wrong on purpose, so it must FAIL: this raises no prompt.
 trigger: ls ~/Public
-kind: folder-access
+kind: folder
 program: tart-guest-agent
 within: 4
 sip: yes

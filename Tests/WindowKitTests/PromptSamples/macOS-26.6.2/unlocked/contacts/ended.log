@@ -1,1 +1,1 @@
-2026-12-29 04:56:35.508 Df tccd[409:1cf4] [com.apple.TCC:access] AUTHREQ_RESULT: msgID=1427.4, authValue=0, authReason=2, authVersion=1, desired_auth=0, error=(null),
+2026-12-29 05:56:56.332 Df tccd[416:1d3a] [com.apple.TCC:access] AUTHREQ_RESULT: msgID=1409.4, authValue=0, authReason=2, authVersion=1, desired_auth=0, error=(null),

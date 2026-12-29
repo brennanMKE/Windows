@@ -2,7 +2,7 @@
 # an app that is blocked and not for one that is opened for the first time.
 trigger: scripts/guest/gatekeeper.sh blocked
 kind: gatekeeper
-program: GatekeeperSample
+program: co.sstools.GatekeeperSample
 cause: gatekeeper-QuarantineFirstOpen com.apple.FileMerge
 within: 15
 sip: yes

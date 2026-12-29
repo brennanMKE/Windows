@@ -1,0 +1,3 @@
+2026-12-29 06:07:11.928 Df tccd[413:3c4b] [com.apple.TCC:access] REPLY: (501) function=TCCAccessRequestIndirect, msgID=425.6
+2026-12-29 06:07:11.928 Df tccd[413:41f3] [com.apple.TCC:access] REQUEST: tccd_uid=501, sender_pid=425, sender_uid=501, sender_auid=501, function=TCCAccessRequestIndirect, msgID=425.7
+2026-12-29 06:07:11.937 Df tccd[413:41f3] [com.apple.TCC:access] REPLY: (501) function=TCCAccessRequestIndirect, msgID=425.7

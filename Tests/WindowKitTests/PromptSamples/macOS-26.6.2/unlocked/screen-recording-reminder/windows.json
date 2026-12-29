@@ -9,7 +9,7 @@
     },
     "bundleID" : "com.apple.UserNotificationCenter",
     "layer" : 8,
-    "pid" : 756,
+    "pid" : 753,
     "title" : "",
     "windowID" : 44
   },
@@ -37,9 +37,9 @@
     },
     "bundleID" : "com.apple.notificationcenterui",
     "layer" : -2147483601,
-    "pid" : 475,
+    "pid" : 506,
     "title" : "Featured",
-    "windowID" : 34
+    "windowID" : 31
   },
   {
     "appName" : "Notification Center",
@@ -51,9 +51,9 @@
     },
     "bundleID" : "com.apple.notificationcenterui",
     "layer" : -2147483601,
-    "pid" : 475,
+    "pid" : 506,
     "title" : "Forecast",
-    "windowID" : 33
+    "windowID" : 30
   },
   {
     "appName" : "Notification Center",
@@ -65,9 +65,9 @@
     },
     "bundleID" : "com.apple.notificationcenterui",
     "layer" : -2147483601,
-    "pid" : 475,
+    "pid" : 506,
     "title" : "Month",
-    "windowID" : 27
+    "windowID" : 28
   },
   {
     "appName" : "Window Server",
@@ -79,7 +79,7 @@
     },
     "bundleID" : "<none>",
     "layer" : -2147483602,
-    "pid" : 194,
+    "pid" : 192,
     "title" : "underbelly",
     "windowID" : 23
   },
@@ -121,7 +121,7 @@
     },
     "bundleID" : "<none>",
     "layer" : -2147483626,
-    "pid" : 194,
+    "pid" : 192,
     "title" : "Display 1 Backstop",
     "windowID" : 2
   }

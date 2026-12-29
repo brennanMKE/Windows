@@ -1,0 +1,12 @@
+# An ordinary alert has the window of a privacy prompt, and no line in the log. So
+# it is reported, but only as a possible prompt.
+trigger: trap 'pkill -9 -x UserNotificationCenter' EXIT; trap 'exit 143' TERM; vm-screen alert
+kind: privacy
+confidence: possible
+program: none
+accessing: none
+requesting: none
+responsible: none
+text: Sample alert
+within: 60
+sip: yes

@@ -1,0 +1,1 @@
+2026-12-29 06:07:33.355 Df securityd[134:2d6] [com.apple.securityd:kcacl] user did not approve 'allow' for /HOME/verify-bin/lab-tool(3455): MacOSError: MacOS error: -60008

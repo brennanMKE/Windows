@@ -4,6 +4,7 @@
   "macOS": "26.6.2",
   "prompts": [
     {
+      "accessing": "GatekeeperSample",
       "kind": "gatekeeper",
       "program": "GatekeeperSample"
     }

@@ -1,0 +1,6 @@
+# Control: macOS does not ask about a command that another app started. It gets
+# neither a prompt nor a refusal.
+trigger: scripts/guest/promptlab.sh local-network by-tool
+kind: none
+within: 20
+sip: yes

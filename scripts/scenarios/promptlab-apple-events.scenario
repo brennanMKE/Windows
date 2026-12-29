@@ -2,6 +2,9 @@
 trigger: scripts/guest/promptlab.sh apple-events
 kind: automation
 program: PromptLab
+accessing: PromptLab
+requesting: Finder
+responsible: PromptLab
 text: “PromptLab” wants access to control “Finder”.
 cause: kTCCServiceAppleEvents PromptLab
 within: 15

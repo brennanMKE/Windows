@@ -4,6 +4,7 @@
   "macOS": "26.6.2",
   "prompts": [
     {
+      "accessing": "tart-guest-agent",
       "kind": "screen-recording-reminder",
       "program": "tart-guest-agent"
     }

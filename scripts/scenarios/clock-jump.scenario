@@ -1,7 +1,7 @@
 # The guest's clock jumps a minute forward and later back, as after a restart.
 # That must not use up the time limit before the prompt appears.
 trigger: sleep 2; sudo date -f %s $(($(date +%s) + 60)); sleep 1; ls ~/Desktop; sudo date -f %s $(($(date +%s) - 60))
-kind: folder-access
+kind: folder
 program: tart-guest-agent
 text: “tart-guest-agent” would like to access files in your Desktop folder.
 within: 10

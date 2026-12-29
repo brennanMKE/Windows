@@ -1,0 +1,6 @@
+# Wrong on purpose, so it must FAIL: this is an ordinary alert.
+trigger: trap 'pkill -9 -x UserNotificationCenter' EXIT; trap 'exit 143' TERM; vm-screen alert
+kind: privacy
+program: none
+within: 8
+sip: yes

@@ -5,9 +5,10 @@ import Testing
 
 @Suite struct PromptSampleTests {
     static let prompts = [
-        "accessibility", "admin-password", "apple-events", "calendar", "camera", "contacts",
-        "desktop", "desktop-by-ls", "documents", "gatekeeper-blocked", "gatekeeper-damaged",
-        "gatekeeper-first-open", "keychain", "local-network", "microphone",
+        "accessibility", "accessibility-by-tool", "admin-password", "admin-password-by-tool",
+        "apple-events", "apple-events-by-tool", "calendar", "calendar-by-tool", "camera", "camera-by-tool",
+        "contacts", "contacts-by-tool", "desktop", "desktop-by-ls", "desktop-by-tool", "documents", "gatekeeper-blocked", "gatekeeper-damaged",
+        "gatekeeper-first-open", "keychain", "keychain-by-tool", "local-network", "microphone",
     ]
     static let controls = [
         "administrator-answered-silently", "app-alert", "desktop", "gatekeeper-verifying",
@@ -21,7 +22,7 @@ import Testing
 
     @Test func everySampleIsThere() {
         let names = Set(PromptSample.all.map { $0.name.split(separator: "/").dropFirst().joined(separator: "/") })
-        let unlocked = Self.prompts + ["gatekeeper-blocked-again", "screen-recording-reminder", "two-at-once"]
+        let unlocked = Self.prompts + ["gatekeeper-blocked-again", "screen-recording-reminder", "two-at-once", "two-on-the-screen"]
         // The plain desktop is also a prompt's name: the Desktop folder's.
         #expect(names == Set(unlocked.map { "unlocked/\($0)" } + Self.controls.map { "unlocked/control-\($0)" }
             + Self.prompts.map { "locked/\($0)" } + ["locked/raised-before", "locked/control-desktop"]))
@@ -83,14 +84,14 @@ import Testing
         let log = try sample.text("raised.log")
         for prompt in sample.facts.prompts {
             let line: Regex<Substring>? = switch prompt.kind {
-            case "folder-access": /AUTHREQ_PROMPTING: .*service=kTCCServiceSystemPolicy/
+            case "folder": /AUTHREQ_PROMPTING: .*service=kTCCServiceSystemPolicy/
             case "contacts": /AUTHREQ_PROMPTING: .*service=kTCCServiceAddressBook/
             case "calendar": /AUTHREQ_PROMPTING: .*service=kTCCServiceCalendar/
             case "camera": /AUTHREQ_PROMPTING: .*service=kTCCServiceCamera/
             case "microphone": /AUTHREQ_PROMPTING: .*service=kTCCServiceMicrophone/
-            case "automation": /Prompting for access to indirect object Finder by PromptLab/
-            case "keychain": /displaying keychain prompt for .*PromptLab\.app/
-            case "admin-password": #/running mechanism builtin:authenticate /#
+            case "automation": /Prompting for access to indirect object Finder by (?:PromptLab|LabHost)/
+            case "keychain": /displaying keychain prompt for .*(?:PromptLab\.app|lab-tool)/
+            case "password": #/running mechanism builtin:authenticate /#
             case "local-network": /prompting for PromptLab \(co\.sstools\.PromptLab\)/
             case "gatekeeper": /present prompt: .*type=\w+/
             default: nil

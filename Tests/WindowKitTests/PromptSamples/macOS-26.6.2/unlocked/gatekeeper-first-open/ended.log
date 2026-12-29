@@ -1,6 +1,6 @@
-2026-12-29 04:57:29.981 I  syspolicyd[258:2bcd] [com.apple.launchservices:code-evaluation] handle prompt response=Cancel, op.ident=64A2FC59-8CE1-498D-BF63-916F82DED0AD, info.ident=EBE0C665-5253-41BD-8A8E-3729C258D926, info={<private>}
-2026-12-29 04:57:29.982 Df tccd[196:1af4] [com.apple.TCC:access] AUTHREQ_ATTRIBUTION: msgID=258.4, attribution={accessing={TCCDProcess: identifier=com.apple.FileMerge, pid=2073, auid=501, euid=501, binary_path=/TMP/AppTranslocation/9E8B1355-51AB-4271-9D2F-3660967AE65E/d/GatekeeperSample.app/Contents/MacOS/FileMerge}, requesting={TCCDProcess: identifier=com.apple.syspolicyd, pid=258, auid=0, euid=0, binary_path=/usr/libexec/syspolicyd}, },
-2026-12-29 04:57:29.988 Df tccd[196:1af4] [com.apple.TCC:access] AUTHREQ_RESULT: msgID=258.4, authValue=0, authReason=5, authVersion=1, desired_auth=0, error=(null),
-2026-12-29 04:57:29.988 E  syspolicyd[258:2bce] [com.apple.syspolicy.exec:default] Terminating process due to Gatekeeper rejection: 2073, <private>
-2026-12-29 04:57:29.990 I  syspolicyd[258:2bcd] [com.apple.syspolicy.exec:default] GK eval - was allowed: 1, show prompt: 1
-2026-12-29 04:57:29.990 I  syspolicyd[258:2bcd] [com.apple.syspolicy.exec:default] GK eval - was allowed: 1, show prompt: 1
+2026-12-29 05:57:56.045 I  syspolicyd[259:2b36] [com.apple.launchservices:code-evaluation] handle prompt response=Cancel, op.ident=5B6E8253-1952-49F9-97D3-5D48DF152822, info.ident=2DFCDB58-8EEA-4066-910A-C4C127298B91, info={<private>}
+2026-12-29 05:57:56.046 Df tccd[194:213b] [com.apple.TCC:access] AUTHREQ_ATTRIBUTION: msgID=259.5, attribution={accessing={TCCDProcess: identifier=com.apple.FileMerge, pid=2065, auid=501, euid=501, binary_path=/TMP/AppTranslocation/8324FC61-638E-4AB2-90FA-6D2825CC6CA4/d/GatekeeperSample.app/Contents/MacOS/FileMerge}, requesting={TCCDProcess: identifier=com.apple.syspolicyd, pid=259, auid=0, euid=0, binary_path=/usr/libexec/syspolicyd}, },
+2026-12-29 05:57:56.051 Df tccd[194:213b] [com.apple.TCC:access] AUTHREQ_RESULT: msgID=259.5, authValue=0, authReason=5, authVersion=1, desired_auth=0, error=(null),
+2026-12-29 05:57:56.052 E  syspolicyd[259:2ca0] [com.apple.syspolicy.exec:default] Terminating process due to Gatekeeper rejection: 2065, <private>
+2026-12-29 05:57:56.053 I  syspolicyd[259:2b36] [com.apple.syspolicy.exec:default] GK eval - was allowed: 1, show prompt: 1
+2026-12-29 05:57:56.053 I  syspolicyd[259:2b36] [com.apple.syspolicy.exec:default] GK eval - was allowed: 1, show prompt: 1

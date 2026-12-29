@@ -1,7 +1,10 @@
 # An app reads the Desktop folder.
 trigger: scripts/guest/promptlab.sh desktop
-kind: folder-access
+kind: folder
 program: PromptLab
+accessing: PromptLab
+requesting: sandboxd
+responsible: PromptLab
 text: “PromptLab” would like to access files in your Desktop folder.
 cause: kTCCServiceSystemPolicyDesktopFolder co.sstools.PromptLab
 within: 15

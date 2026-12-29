@@ -2,6 +2,9 @@
 trigger: scripts/guest/promptlab.sh microphone
 kind: microphone
 program: PromptLab
+accessing: PromptLab
+requesting: PromptLab
+responsible: PromptLab
 text: “PromptLab” would like to access the Microphone.
 cause: kTCCServiceMicrophone co.sstools.PromptLab
 within: 15

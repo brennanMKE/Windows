@@ -1,5 +1,5 @@
-2026-12-29 05:05:09.275 I  CoreServicesUIAgent[2555:33eb] [com.apple.launchservices:open] LAUNCH: Successful launched 0x0-0x6c06c pid=2557 com.apple.FileMerge (quarantined)  '<private>'
-2026-12-29 05:05:09.464 I  syspolicyd[252:3431] [com.apple.syspolicy.exec:default] GK eval - was allowed: 1, show prompt: 1
-2026-12-29 05:05:09.464 I  syspolicyd[252:3431] [com.apple.launchservices:code-evaluation] present prompt: uid=501, conn=yes, type=QuarantineFirstOpen, op.ident=F6476886-FA9D-4751-9B35-BB775F504C4A, info.ident=7DE18E3A-F066-4F48-988C-E29F89928B0E, info={<private>}
-2026-12-29 05:05:09.464 Df syspolicyd[252:3431] [com.apple.syspolicy.exec:default] Prompt shown (5, 0), waiting for response: PST: (path: c653a6ea9c246daf), (team: 59GAB85EFG), (id: com.apple.FileMerge), (bundle_id: com.apple.FileMerge)
-2026-12-29 05:05:09.464 A  CoreServicesUIAgent[2555:3439] present code-evaluation prompt
+2026-12-29 06:05:55.587 I  CoreServicesUIAgent[2475:348e] [com.apple.launchservices:open] LAUNCH: Successful launched 0x0-0x6e06e pid=2480 com.apple.FileMerge (quarantined)  '<private>'
+2026-12-29 06:05:55.774 I  syspolicyd[257:32a1] [com.apple.syspolicy.exec:default] GK eval - was allowed: 1, show prompt: 1
+2026-12-29 06:05:55.774 I  syspolicyd[257:32a1] [com.apple.launchservices:code-evaluation] present prompt: uid=501, conn=yes, type=QuarantineFirstOpen, op.ident=0E5721B5-98AA-403E-9EB1-1803D85ACFA4, info.ident=3F901B54-626E-48F3-B947-DA7A06787497, info={<private>}
+2026-12-29 06:05:55.774 Df syspolicyd[257:32a1] [com.apple.syspolicy.exec:default] Prompt shown (5, 0), waiting for response: PST: (path: a515e8e9d294fae2), (team: 59GAB85EFG), (id: com.apple.FileMerge), (bundle_id: com.apple.FileMerge)
+2026-12-29 06:05:55.774 A  CoreServicesUIAgent[2475:348e] present code-evaluation prompt

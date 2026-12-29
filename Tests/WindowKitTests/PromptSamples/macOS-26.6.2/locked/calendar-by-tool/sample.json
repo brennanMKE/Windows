@@ -1,0 +1,15 @@
+{
+  "build": "25G83",
+  "endedBy": "killed",
+  "macOS": "26.6.2",
+  "prompts": [
+    {
+      "accessing": "lab-tool",
+      "kind": "calendar",
+      "program": "LabHost"
+    }
+  ],
+  "promptsAfter": [],
+  "screen": "locked",
+  "sip": true
+}

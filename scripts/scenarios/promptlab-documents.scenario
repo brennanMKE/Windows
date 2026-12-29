@@ -1,7 +1,10 @@
 # An app reads the Documents folder.
 trigger: scripts/guest/promptlab.sh documents
-kind: folder-access
+kind: folder
 program: PromptLab
+accessing: PromptLab
+requesting: sandboxd
+responsible: PromptLab
 text: “PromptLab” would like to access files in your Documents folder.
 cause: kTCCServiceSystemPolicyDocumentsFolder co.sstools.PromptLab
 within: 15

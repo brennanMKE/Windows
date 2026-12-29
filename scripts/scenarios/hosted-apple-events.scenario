@@ -1,0 +1,12 @@
+# The same request by a command that another app started. macOS names that app.
+trigger: scripts/guest/promptlab.sh apple-events by-tool
+kind: automation
+program: LabHost
+accessing: lab-tool
+requesting: Finder
+responsible: LabHost
+text: “LabHost” wants access to control “Finder”.
+cause: kTCCServiceAppleEvents LabHost
+within: 15
+sip: yes
+reset: AppleEvents co.sstools.LabHost

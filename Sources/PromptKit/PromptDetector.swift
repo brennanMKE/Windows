@@ -1,0 +1,221 @@
+import Foundation
+import WindowKit
+
+/// Watches for prompts: the window list says whether one is up, and the log which kind
+/// it is and who asks.
+///
+/// Call `look()` as often as wanted. It is cheap, and returns at once what is known. When
+/// `wantsLog` is true then, call `readLog()`, which takes about a second, and `look()`
+/// again. An answer that the log does not give leaves the prompt less specific, and
+/// never hides it.
+public struct PromptDetector {
+    public enum Failure: Error, Equatable {
+        /// The window server gave no list, so nothing can be said. An empty list is an
+        /// answer, and this is not.
+        case noWindowList
+    }
+
+    /// When to read the log for a new window, in seconds after it was first seen. A line
+    /// can come later than the window. Then the search ends, because the window may be
+    /// an ordinary alert, which can stay for days.
+    static let newWindowReads: [(delay: TimeInterval, seconds: Int)] = [(0, 30), (1, 30), (4, 60), (15, 600)]
+    /// The same for a window that was there before the first look. Its lines can be older,
+    /// but reading an hour takes 20 seconds of CPU time on a busy Mac.
+    static let oldWindowReads: [(delay: TimeInterval, seconds: Int)] = [(0, 60), (1, 600)]
+    /// How long before its window a request can be logged.
+    static let slowestWindow: TimeInterval = 30
+
+    private struct Window: Hashable {
+        var id: UInt32
+        var pid: Int32
+    }
+
+    private struct State {
+        var owner: PromptOwner
+        var prompt: Prompt
+        /// The last look without this window, if there was one.
+        var absent: Date?
+        var firstSeen: Date
+        var firstSeenUptime: TimeInterval
+        var reads = 0
+        /// The request that the window belongs to, once that is certain.
+        var key: String?
+        var isComplete = false
+
+        var schedule: [(delay: TimeInterval, seconds: Int)] {
+            absent == nil ? PromptDetector.oldWindowReads : PromptDetector.newWindowReads
+        }
+    }
+
+    private let windows: () -> [WindowInfo]?
+    private let log: any LogSource
+    private let processes: any ProcessSource
+    private let now: () -> Date
+    private let uptime: () -> TimeInterval
+
+    private var states: [Window: State] = [:]
+    private var lastLook: Date?
+    /// Requests whose window is gone. The log does not always say that one has ended.
+    private var finished: [String] = []
+    /// Why the last read of the log failed, for diagnostics.
+    public private(set) var logError: (any Error)?
+
+    /// The arguments other than `log` are for tests.
+    public init(windows: @escaping () -> [WindowInfo]? = { WindowList.current(.everything) },
+                log: any LogSource = SystemLog(), processes: any ProcessSource = SystemProcesses(),
+                now: @escaping () -> Date = { Date() },
+                uptime: @escaping () -> TimeInterval = { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9 }) {
+        self.windows = windows
+        self.log = log
+        self.processes = processes
+        self.now = now
+        self.uptime = uptime
+    }
+
+    /// The prompts on the screen now, in the order in which they came up, with what is
+    /// known about them so far.
+    public mutating func look() throws(Failure) -> [Prompt] {
+        guard let list = windows() else { throw .noWindowList }
+        let date = now(), uptime = uptime()
+        var found: [Window: State] = [:]
+        for info in list {
+            guard let owner = PromptOwner(of: info) else { continue }
+            let window = Window(id: info.windowID, pid: info.pid)
+            if let state = states[window] {
+                found[window] = state
+                continue
+            }
+            let process = processes.process(info.pid)
+            // Any app can have such a bundle ID. Its file cannot be in such a place.
+            if let path = process?.path, !isSystemPath(path) { continue }
+            found[window] = State(
+                owner: owner,
+                prompt: Prompt(windowID: info.windowID, ownerPID: info.pid, ownerStart: process?.start,
+                               kind: owner.kind, confidence: owner.confidence),
+                absent: lastLook, firstSeen: date, firstSeenUptime: uptime)
+        }
+        finished += states.filter { found[$0.key] == nil }.compactMap(\.value.key)
+        finished = finished.suffix(100)
+        states = found
+        lastLook = date
+        return prompts
+    }
+
+    private var prompts: [Prompt] {
+        states.values.map(\.prompt).sorted { $0.windowID < $1.windowID }
+    }
+
+    /// Whether the log may now tell more about one of the prompts of the last look.
+    public var wantsLog: Bool {
+        !due.isEmpty
+    }
+
+    private var due: [Window] {
+        let uptime = uptime()
+        return states.filter { _, state in
+            !state.isComplete && state.reads < state.schedule.count
+                && uptime >= state.firstSeenUptime + state.schedule[state.reads].delay
+        }.map(\.key)
+    }
+
+    /// Reads the log once, if that is due, and adds what it says to the prompts. The
+    /// next `look()` returns them.
+    public mutating func readLog() {
+        let due = due
+        guard !due.isEmpty else { return }
+        let uptime = uptime()
+        let seconds = due.map { window in
+            let state = states[window]!
+            // Counted from when the window was not there yet.
+            let age = state.absent.map { state.firstSeen.timeIntervalSince($0) } ?? 0
+            return state.schedule[state.reads].seconds + Int((uptime - state.firstSeenUptime + max(0, min(age, 3600))).rounded(.up))
+        }.max()!
+        for window in due { states[window]!.reads += 1 }
+
+        let entries: [LogEntry]
+        do {
+            entries = try log.entries(last: seconds)
+            logError = nil
+        } catch {
+            logError = error
+            return
+        }
+        let requests = PromptLog.openRequests(in: entries).filter { request in
+            // The process that waits for the answer may have ended without a word.
+            (request.keeper?.isRunning(in: processes) ?? true) && !finished.contains(request.key)
+        }
+        match(requests)
+    }
+
+    /// Looks and reads until there is nothing more to learn, for a single check. That is
+    /// at once without a prompt, about a second for most, and about five for one
+    /// that stays unknown. No read starts after `limit` seconds.
+    public mutating func check(limit: TimeInterval = .infinity) throws(Failure) -> [Prompt] {
+        let end = uptime() + limit
+        var prompts = try look()
+        while uptime() < end, states.values.contains(where: { !$0.isComplete && $0.reads < $0.schedule.count }) {
+            if wantsLog { readLog() } else { usleep(100_000) }
+            prompts = try look()
+        }
+        return prompts
+    }
+
+    // MARK: - Which window belongs to which request
+
+    private mutating func match(_ requests: [PromptRequest]) {
+        // More details for those that have been matched before.
+        for (window, state) in states where state.key != nil && !state.isComplete {
+            if let request = requests.first(where: { $0.key == state.key }) { assign(request, to: window) }
+        }
+        let taken = Set(states.values.compactMap(\.key))
+        for owner in PromptOwner.allCases {
+            let open = requests.filter { $0.owner == owner && !taken.contains($0.key) }
+            let free = states.filter { $0.value.owner == owner && $0.value.key == nil }
+                .sorted { $0.key.id < $1.key.id }
+            // A window that was up before the request, or came long after it, is not its window.
+            func fits(_ state: State, _ request: PromptRequest) -> Bool {
+                request.shown <= state.firstSeen
+                    && (state.absent.map { request.shown >= $0 - Self.slowestWindow } ?? true)
+            }
+            let candidates = open.filter { request in free.contains { fits($0.value, request) } }
+            let fitting = free.filter { window in candidates.contains { fits(window.value, $0) } }
+            if candidates.count == fitting.count {
+                // Both are in the order in which they came up.
+                for (window, request) in zip(fitting, candidates) where fits(window.value, request) {
+                    assign(request, to: window.key)
+                }
+            } else if candidates.count > fitting.count {
+                // Each window has one of the requests, so what they agree on is true of it.
+                for window in fitting {
+                    states[window.key]!.prompt.adopt(commonIn: candidates.filter { fits(window.value, $0) }, in: processes)
+                }
+            }
+        }
+    }
+
+    private mutating func assign(_ request: PromptRequest, to window: Window) {
+        states[window]!.prompt.adopt(commonIn: [request], in: processes)
+        states[window]!.key = request.key
+        states[window]!.isComplete = request.isComplete
+    }
+}
+
+extension Prompt {
+    /// Takes over what is the same in all of the requests.
+    fileprivate mutating func adopt(commonIn requests: [PromptRequest], in processes: some ProcessSource) {
+        guard let first = requests.first else { return }
+        func common<Value: Equatable>(_ value: (PromptRequest) -> Value?) -> Value? {
+            requests.allSatisfy { value($0) == value(first) } ? value(first) : nil
+        }
+        confidence = .certain
+        if let kind = common(\.kind) { self.kind = kind }
+        permission = common(\.permission) ?? permission
+        func resolve(_ process: (PromptRequest) -> LoggedProcess?, withParents: Bool = false) -> PromptProcess? {
+            common(process)?.resolved(at: first.shown, in: processes, withParents: withParents)
+        }
+        // A command can end at any moment, so it comes first.
+        accessing = resolve(\.accessing, withParents: true) ?? accessing
+        requesting = resolve(\.requesting) ?? requesting
+        responsible = resolve(\.responsible) ?? responsible
+    }
+}

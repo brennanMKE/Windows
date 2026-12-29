@@ -1,7 +1,10 @@
 # So does the Documents folder, which has a permission of its own.
 trigger: ls ~/Documents
-kind: folder-access
+kind: folder
 program: tart-guest-agent
+accessing: ls
+requesting: sandboxd
+responsible: tart-guest-agent
 within: 10
 sip: yes
 reset: SystemPolicyDocumentsFolder

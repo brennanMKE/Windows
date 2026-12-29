@@ -1,7 +1,10 @@
 # A downloaded app that was changed after it was signed.
 trigger: scripts/guest/gatekeeper.sh damaged
 kind: gatekeeper
-program: GatekeeperSample
+program: co.sstools.GatekeeperSample
+accessing: none
+requesting: none
+responsible: none
 text: “GatekeeperSample” is damaged and can’t be opened.
 cause: gatekeeper-BundleIntegrity co.sstools.GatekeeperSample
 within: 15

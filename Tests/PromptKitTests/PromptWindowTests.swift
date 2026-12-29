@@ -8,9 +8,9 @@ import WindowKit
     /// What the samples call a prompt, and what its window says about it.
     static let kinds: [String: (kind: PromptKind, confidence: Confidence)] = [
         "accessibility": (.accessibility, .certain),
-        "admin-password": (.keychainOrPassword, .certain), "keychain": (.keychainOrPassword, .certain),
+        "password": (.keychainOrPassword, .certain), "keychain": (.keychainOrPassword, .certain),
         "gatekeeper": (.gatekeeper, .possible),
-        "folder-access": (.privacy, .possible), "contacts": (.privacy, .possible), "calendar": (.privacy, .possible),
+        "folder": (.privacy, .possible), "contacts": (.privacy, .possible), "calendar": (.privacy, .possible),
         "camera": (.privacy, .possible), "microphone": (.privacy, .possible), "automation": (.privacy, .possible),
         "local-network": (.privacy, .possible), "screen-recording-reminder": (.privacy, .possible),
     ]
@@ -69,10 +69,4 @@ import WindowKit
             "accessibility", "local-network", "gatekeeper", "keychain", "password", "keychain-or-password", "privacy",
         ])
     }
-}
-
-func window(id: UInt32 = 1, pid: Int32 = 100, bundleID: String = "com.apple.UserNotificationCenter",
-            appName: String = "Example", layer: Int = 8) -> WindowInfo {
-    WindowInfo(windowID: id, pid: pid, bundleID: bundleID, appName: appName, title: "",
-               width: 4, height: 4, onScreen: true, layer: layer)
 }

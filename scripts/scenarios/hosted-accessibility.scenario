@@ -1,0 +1,11 @@
+# The same request by a command that another app started. macOS names that app.
+trigger: scripts/guest/promptlab.sh accessibility by-tool
+kind: accessibility
+program: LabHost
+accessing: lab-tool
+requesting: lab-tool
+responsible: LabHost
+text: “LabHost” would like to control this computer using accessibility features.
+within: 15
+sip: yes
+reset: Accessibility co.sstools.LabHost

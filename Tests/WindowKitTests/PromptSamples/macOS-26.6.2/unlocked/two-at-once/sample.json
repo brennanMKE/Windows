@@ -4,12 +4,14 @@
   "macOS": "26.6.2",
   "prompts": [
     {
+      "accessing": "PromptLab",
       "kind": "camera",
       "program": "PromptLab"
     }
   ],
   "promptsAfter": [
     {
+      "accessing": "PromptLab",
       "kind": "microphone",
       "program": "PromptLab"
     }

@@ -3,6 +3,9 @@
 trigger: scripts/guest/promptlab.sh keychain
 kind: keychain
 program: PromptLab
+accessing: PromptLab
+requesting: none
+responsible: none
 text: PromptLab wants to use your confidential information stored in “co.sstools.PromptLab.sample” in your keychain.
 cause: keychain PromptLab.app
 within: 15

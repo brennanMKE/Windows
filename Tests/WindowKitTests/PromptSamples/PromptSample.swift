@@ -7,7 +7,10 @@ import WindowKit
 public struct PromptSample: CustomStringConvertible, Sendable {
     public struct Prompt: Decodable, Hashable, Sendable {
         public var kind: String
+        /// The one that the prompt names.
         public var program: String
+        /// The one that made the request, which can be a command that `program` started.
+        public var accessing: String
     }
 
     public struct Facts: Decodable, Sendable {

@@ -2,6 +2,9 @@
 trigger: scripts/guest/promptlab.sh calendar
 kind: calendar
 program: PromptLab
+accessing: PromptLab
+requesting: calaccessd
+responsible: PromptLab
 text: “PromptLab” would like full access to your Calendar.
 cause: kTCCServiceCalendar co.sstools.PromptLab
 within: 15

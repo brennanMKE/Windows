@@ -73,6 +73,8 @@ save_log() {
             eventMessage BEGINSWITH 'AUTHREQ_ATTRIBUTION' OR
             eventMessage BEGINSWITH 'AUTHREQ_RESULT' OR
             eventMessage BEGINSWITH 'Prompting for access to indirect object' OR
+            eventMessage BEGINSWITH 'AttributionChain:' OR
+            eventMessage BEGINSWITH 'Delaying prompt for' OR
             eventMessage BEGINSWITH 'Handling access request to kTCCServiceAccessibility' OR
             eventMessage ENDSWITH 'does not allow prompting; returning Unknown' OR
             (eventMessage BEGINSWITH 'RE' AND eventMessage CONTAINS 'function=TCCAccessRequestIndirect,'))) OR
@@ -92,6 +94,9 @@ save_log() {
             eventMessage BEGINSWITH 'Terminating process due to Gatekeeper')) OR
         (process == 'CoreServicesUIAgent' AND (eventMessage == 'present code-evaluation prompt' OR
             eventMessage BEGINSWITH 'LAUNCH: Successful')) OR
+        (process == 'replayd' AND eventMessage CONTAINS 'SCAlert showAlert') OR
+        (subsystem == 'com.apple.xpc' AND
+            eventMessage ENDSWITH 'peer=false name=com.apple.universalaccessAuthWarn') OR
         (process == 'logger' AND eventMessage BEGINSWITH '$mark')" >"$raw/all.txt" 2>&1
     # Every program that the scripts start, and every call of `windows`, makes tccd
     # check something. Keep those checks only if they are about the test app, or
@@ -103,11 +108,11 @@ save_log() {
             my @lines = <>;
             for (@lines) {
                 $keep{$1} = 1 if /AUTHREQ_PROMPTING: msgID=([\d.]+),/
-                    || /AUTHREQ_ATTRIBUTION: msgID=([\d.]+),.*(?:PromptLab|GatekeeperSample)/;
+                    || /AUTHREQ_ATTRIBUTION: msgID=([\d.]+),.*(?:PromptLab|GatekeeperSample|LabHost)/;
             }
             for (@lines) {
                 next if /AUTHREQ_(?:ATTRIBUTION|RESULT): msgID=([\d.]+),/ && !$keep{$1};
-                next if /Handling access request to/ && !/PromptLab/;
+                next if /Handling access request to|AttributionChain:/ && !/PromptLab|LabHost/;
                 print;
             }' "$raw/all.txt" >"$raw/log.txt"
     fi
@@ -120,7 +125,9 @@ save_log() {
     done
 }
 
-# finish ENDED_BY PROMPTS [PROMPTS_AFTER]: PROMPTS is "KIND PROGRAM, ..."
+# finish ENDED_BY PROMPTS [PROMPTS_AFTER]: PROMPTS is "KIND PROGRAM [ACCESSING], ..."
+# in the order in which they came up. ACCESSING is the program that made the request,
+# if that is another one than the prompt names.
 finish() {
     sleep 1
     [[ -e $sample/windows-after.json ]] || windows_now windows-after.json
@@ -131,7 +138,7 @@ finish() {
     [[ $(csrutil status) == *"status: enabled."* ]] && sip=true
     jq -nS --arg screen "$screen" --argjson sip $sip --arg ended "$1" --arg up "$2" --arg after "${3-}" \
         --arg version "$(sw_vers -productVersion)" --arg build "$(sw_vers -buildVersion)" '
-        def list: split(", ") | map(split(" ") | {kind: .[0], program: .[1]});
+        def list: split(", ") | map(split(" ") | {kind: .[0], program: .[1], accessing: (.[2] // .[1])});
         {macOS: $version, build: $build, screen: $screen, sip: $sip, endedBy: $ended,
          prompts: ($up | list), promptsAfter: ($after | list)}' >"$sample/sample.json"
 }
@@ -156,12 +163,21 @@ stop_triggers() {
 
 forget() {
     tccutil reset All co.sstools.PromptLab >/dev/null || fail "tccutil"
+    tccutil reset All co.sstools.LabHost >/dev/null || fail "tccutil"
     tccutil reset SystemPolicyDesktopFolder >/dev/null || fail "tccutil"
 }
 
 refuse() {
     prompt-ui dismiss || fail "could not refuse"
     wait_for 10 prompts_up 0 || fail "the prompt did not go away"
+}
+
+# Also those that come up when others are gone.
+refuse_all() {
+    local tries=10
+    until prompt-ui dismiss && sleep 2 && prompts_up 0; do
+        ((tries-- > 0)) || fail "the prompts did not go away"
+    done
 }
 
 # Refuse the prompt. That needs Accessibility, which shows nothing of a prompt
@@ -201,10 +217,10 @@ sample_prompt() { # NAME "KIND PROGRAM" COMMAND...
 sample_all_prompts() {
     # First, because it works once for each clone.
     sample_prompt local-network "local-network PromptLab" scripts/guest/promptlab.sh local-network
-    sample_prompt documents "folder-access PromptLab" scripts/guest/promptlab.sh documents
-    sample_prompt desktop "folder-access PromptLab" scripts/guest/promptlab.sh desktop
+    sample_prompt documents "folder PromptLab" scripts/guest/promptlab.sh documents
+    sample_prompt desktop "folder PromptLab" scripts/guest/promptlab.sh desktop
     # Here another program than the one that is asked about opens the folder.
-    sample_prompt desktop-by-ls "folder-access tart-guest-agent" ls "$HOME/Desktop"
+    sample_prompt desktop-by-ls "folder tart-guest-agent ls" ls "$HOME/Desktop"
     sample_prompt contacts "contacts PromptLab" scripts/guest/promptlab.sh contacts
     sample_prompt calendar "calendar PromptLab" scripts/guest/promptlab.sh calendar
     sample_prompt camera "camera PromptLab" scripts/guest/promptlab.sh camera
@@ -212,10 +228,23 @@ sample_all_prompts() {
     sample_prompt apple-events "automation PromptLab" scripts/guest/promptlab.sh apple-events
     sample_prompt accessibility "accessibility PromptLab" scripts/guest/promptlab.sh accessibility
     sample_prompt keychain "keychain PromptLab" scripts/guest/promptlab.sh keychain
-    sample_prompt admin-password "admin-password PromptLab" scripts/guest/promptlab.sh admin-password
+    sample_prompt admin-password "password PromptLab" scripts/guest/promptlab.sh admin-password
     sample_prompt gatekeeper-first-open "gatekeeper GatekeeperSample" scripts/guest/gatekeeper.sh first-open
     sample_prompt gatekeeper-blocked "gatekeeper GatekeeperSample" scripts/guest/gatekeeper.sh blocked
     sample_prompt gatekeeper-damaged "gatekeeper GatekeeperSample" scripts/guest/gatekeeper.sh damaged
+
+    # Requests of a command that another app started, as in a terminal.
+    sample_prompt desktop-by-tool "folder LabHost ls" \
+        open -n -W ~/verify-bin/LabHost.app --args /bin/ls "$HOME/Desktop"
+    local kind
+    for kind in contacts calendar camera; do
+        sample_prompt "$kind-by-tool" "$kind LabHost lab-tool" scripts/guest/promptlab.sh "$kind" by-tool
+    done
+    sample_prompt apple-events-by-tool "automation LabHost lab-tool" scripts/guest/promptlab.sh apple-events by-tool
+    sample_prompt accessibility-by-tool "accessibility LabHost lab-tool" scripts/guest/promptlab.sh accessibility by-tool
+    # These name the command itself.
+    sample_prompt keychain-by-tool "keychain lab-tool" scripts/guest/promptlab.sh keychain by-tool
+    sample_prompt admin-password-by-tool "password lab-tool" scripts/guest/promptlab.sh admin-password by-tool
 }
 
 # --- No prompt, or not only one ---
@@ -337,6 +366,25 @@ sample_two() {
     forget
 }
 
+# Automation does not wait for the other privacy prompts.
+sample_two_on_the_screen() {
+    begin two-on-the-screen
+    start scripts/guest/promptlab.sh camera
+    wait_for 20 prompts_up 1 || fail "no prompt"
+    start scripts/guest/promptlab.sh apple-events
+    wait_for 20 prompts_up 2 || fail "no second prompt"
+    # It has to wait, behind the camera.
+    start scripts/guest/promptlab.sh microphone
+    sleep 5
+    prompts_up 2 || fail "the third did not wait"
+    windows_now windows.json
+    end_begins
+    refuse_all
+    finish refused "camera PromptLab, automation PromptLab"
+    stop_triggers
+    forget
+}
+
 # The same app again. Then Gatekeeper no longer logs its bundle ID.
 sample_second_start() {
     begin gatekeeper-blocked-again
@@ -380,10 +428,13 @@ sample_raised_before_lock() {
     windows_now windows-later.json
     end_begins
     end_prompts
-    finish killed "camera PromptLab, keychain PromptLab, admin-password PromptLab, accessibility PromptLab, gatekeeper GatekeeperSample"
+    finish killed "camera PromptLab, keychain PromptLab, password PromptLab, accessibility PromptLab, gatekeeper GatekeeperSample"
     stop_triggers
     forget
 }
+
+# tccutil knows only the apps that have been started.
+[[ $1 == reminder ]] || open -n -W ~/verify-bin/LabHost.app --args /usr/bin/true || fail "LabHost"
 
 case $1 in
 reminder)
@@ -404,6 +455,7 @@ unlocked)
     sample_all_prompts
     sample_second_start
     sample_two
+    sample_two_on_the_screen
     sample_near_misses
     ;;
 locked)

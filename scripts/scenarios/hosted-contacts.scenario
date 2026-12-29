@@ -1,0 +1,12 @@
+# The same request by a command that another app started. macOS names that app.
+trigger: scripts/guest/promptlab.sh contacts by-tool
+kind: contacts
+program: LabHost
+accessing: lab-tool
+requesting: lab-tool
+responsible: LabHost
+text: “LabHost” would like to access your Contacts.
+cause: kTCCServiceAddressBook co.sstools.LabHost
+within: 15
+sip: yes
+reset: AddressBook co.sstools.LabHost

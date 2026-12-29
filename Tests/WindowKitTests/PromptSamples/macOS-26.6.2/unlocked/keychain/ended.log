@@ -1,1 +1,1 @@
-2026-12-29 04:57:15.318 Df securityd[134:500] [com.apple.securityd:kcacl] user did not approve 'allow' for /HOME/verify-bin/PromptLab.app(1882): CssmError: CSSM Exception: 225 unknown error 225=e1
+2026-12-29 05:57:40.341 Df securityd[134:436] [com.apple.securityd:kcacl] user did not approve 'allow' for /HOME/verify-bin/PromptLab.app(1876): CssmError: CSSM Exception: 225 unknown error 225=e1

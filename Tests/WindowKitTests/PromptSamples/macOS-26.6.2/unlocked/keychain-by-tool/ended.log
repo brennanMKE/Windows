@@ -1,0 +1,1 @@
+2026-12-29 05:59:06.582 Df securityd[134:438] [com.apple.securityd:kcacl] user did not approve 'allow' for /HOME/verify-bin/lab-tool(2896): CssmError: CSSM Exception: 225 unknown error 225=e1

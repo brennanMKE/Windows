@@ -1,0 +1,12 @@
+# `ls` in a shell that an app started, as in a terminal. macOS names the app.
+trigger: open -n -W ~/verify-bin/LabHost.app --args /bin/ls ~/Desktop
+kind: folder
+program: LabHost
+accessing: ls
+requesting: sandboxd
+responsible: LabHost
+text: “LabHost” would like to access files in your Desktop folder.
+cause: kTCCServiceSystemPolicyDesktopFolder co.sstools.LabHost
+within: 15
+sip: yes
+reset: SystemPolicyDesktopFolder co.sstools.LabHost

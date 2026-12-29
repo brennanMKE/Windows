@@ -4,7 +4,8 @@
   "macOS": "26.6.2",
   "prompts": [
     {
-      "kind": "folder-access",
+      "accessing": "ls",
+      "kind": "folder",
       "program": "tart-guest-agent"
     }
   ],

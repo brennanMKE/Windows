@@ -1,7 +1,7 @@
 # Wrong on purpose, so it must FAIL: PromptLab asks here, not the guest agent.
 trigger: scripts/guest/promptlab.sh desktop
-kind: folder-access
-program: tart-guest-agent
+kind: folder
+program: PromptLab
 cause: kTCCServiceSystemPolicyDesktopFolder tart-guest-agent
 within: 15
 sip: yes

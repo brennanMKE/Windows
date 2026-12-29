@@ -1,6 +1,6 @@
 # Wrong on purpose, so it must FAIL: this prompt is about the camera.
 trigger: scripts/guest/promptlab.sh camera
-kind: microphone
+kind: camera
 program: PromptLab
 text: “PromptLab” would like to access the Microphone.
 within: 15

@@ -1,0 +1,11 @@
+# Here macOS names the command itself, and no line says that LabHost started it.
+trigger: scripts/guest/promptlab.sh keychain by-tool
+kind: keychain
+program: lab-tool
+accessing: lab-tool
+requesting: none
+responsible: none
+text: lab-tool wants to use your confidential information stored in “co.sstools.PromptLab.sample” in your keychain.
+cause: keychain lab-tool
+within: 15
+sip: yes

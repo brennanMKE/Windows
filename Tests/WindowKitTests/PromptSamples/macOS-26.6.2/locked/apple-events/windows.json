@@ -9,7 +9,7 @@
     },
     "bundleID" : "<none>",
     "layer" : 2147483646,
-    "pid" : 195,
+    "pid" : 196,
     "title" : "Display 1 Shield",
     "windowID" : 51
   },
@@ -25,7 +25,7 @@
     "layer" : 2004,
     "pid" : 199,
     "title" : "",
-    "windowID" : 43
+    "windowID" : 44
   },
   {
     "appName" : "loginwindow",
@@ -51,7 +51,7 @@
     },
     "bundleID" : "com.apple.UserNotificationCenter",
     "layer" : 8,
-    "pid" : 2055,
+    "pid" : 2021,
     "title" : "",
     "windowID" : 60
   },
@@ -65,9 +65,9 @@
     },
     "bundleID" : "com.apple.notificationcenterui",
     "layer" : -2147483601,
-    "pid" : 497,
+    "pid" : 476,
     "title" : "Featured",
-    "windowID" : 34
+    "windowID" : 32
   },
   {
     "appName" : "Notification Center",
@@ -79,9 +79,9 @@
     },
     "bundleID" : "com.apple.notificationcenterui",
     "layer" : -2147483601,
-    "pid" : 497,
+    "pid" : 476,
     "title" : "Forecast",
-    "windowID" : 32
+    "windowID" : 31
   },
   {
     "appName" : "Notification Center",
@@ -93,9 +93,9 @@
     },
     "bundleID" : "com.apple.notificationcenterui",
     "layer" : -2147483601,
-    "pid" : 497,
+    "pid" : 476,
     "title" : "Month",
-    "windowID" : 29
+    "windowID" : 27
   },
   {
     "appName" : "Window Server",
@@ -107,9 +107,9 @@
     },
     "bundleID" : "<none>",
     "layer" : -2147483602,
-    "pid" : 195,
+    "pid" : 196,
     "title" : "underbelly",
-    "windowID" : 15
+    "windowID" : 16
   },
   {
     "appName" : "Finder",
@@ -121,9 +121,9 @@
     },
     "bundleID" : "com.apple.finder",
     "layer" : -2147483603,
-    "pid" : 426,
+    "pid" : 425,
     "title" : "",
-    "windowID" : 25
+    "windowID" : 21
   },
   {
     "appName" : "Dock",
@@ -135,7 +135,7 @@
     },
     "bundleID" : "com.apple.dock",
     "layer" : -2147483624,
-    "pid" : 417,
+    "pid" : 420,
     "title" : "Wallpaper-",
     "windowID" : 7
   },
@@ -163,7 +163,7 @@
     },
     "bundleID" : "<none>",
     "layer" : -2147483626,
-    "pid" : 195,
+    "pid" : 196,
     "title" : "Display 1 Backstop",
     "windowID" : 2
   }

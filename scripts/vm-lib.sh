@@ -277,9 +277,13 @@ vm_build_tools() {
         bin=$(swift build --package-path "$1" --scratch-path "$2" --show-bin-path) &&
         find "$bin" -maxdepth 1 -type f -perm +111 ! -name '*.*' ! -name PromptLab -exec cp {} "$3/" \; &&
         "$1/scripts/bundle-promptlab.sh" "$bin/PromptLab" "$3" || return 1
-    for tool in prompt-ui vm-screen; do
+    for tool in prompt-ui vm-screen lab-host; do
         swiftc -O -target arm64-apple-macosx26.0 "$1/scripts/guest/$tool.swift" -o "$3/$tool" || return 1
     done
+    "$1/scripts/bundle-promptlab.sh" "$3/lab-host" "$3" LabHost && rm "$3/lab-host" &&
+        # PromptLab as a command-line tool, for LabHost to start.
+        cp "$bin/PromptLab" "$3/lab-tool" &&
+        codesign --force --sign - --identifier co.sstools.lab-tool "$3/lab-tool"
 }
 
 vm_prepare_guest() {

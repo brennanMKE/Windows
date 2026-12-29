@@ -5,6 +5,7 @@
   "prompts": [],
   "promptsAfter": [
     {
+      "accessing": "GatekeeperSample",
       "kind": "gatekeeper",
       "program": "GatekeeperSample"
     }

@@ -2,6 +2,9 @@
 trigger: scripts/guest/gatekeeper.sh first-open
 kind: gatekeeper
 program: GatekeeperSample
+accessing: GatekeeperSample
+requesting: none
+responsible: none
 text: “GatekeeperSample” is an app downloaded from the Internet. Are you sure you want to open it?
 cause: gatekeeper-QuarantineFirstOpen com.apple.FileMerge
 within: 15

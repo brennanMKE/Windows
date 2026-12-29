@@ -31,7 +31,7 @@ Sizes are in points. "Locked" is the size when the prompt was raised behind a lo
 | Calendar | `UserNotificationCenter` | 8 | empty | 260 × 252 | 4 × 4 | `calendar` |
 | Camera | `UserNotificationCenter` | 8 | empty | 260 × 218 | 4 × 4 | `camera` |
 | Microphone | `UserNotificationCenter` | 8 | empty | 260 × 218 | 4 × 4 | `microphone` |
-| Apple Events | `UserNotificationCenter` | 8 | empty | 260 × 298 | 4 × 4 | `apple-events` |
+| Automation (Apple Events) | `UserNotificationCenter` | 8 | empty | 260 × 298 | 4 × 4 | `apple-events` |
 | Local Network | `UserNotificationCenter` | 8 | empty | 260 × 218 | 4 × 4 | `local-network` |
 | Screen recording reminder | `UserNotificationCenter` | 8 | empty | 260 × 348 | not tested | `screen-recording-reminder` |
 | Accessibility | `universalAccessAuthWarn` | 0 | `Accessibility Access` | 461 × 181 | 453 × 179 | `accessibility` |
@@ -76,6 +76,8 @@ The first case cannot be told from a privacy prompt by its window. Only the miss
 | `SecurityAgent` | `keychain-or-password` | `certain` |
 | `universalAccessAuthWarn` | `accessibility` | `certain` |
 
+`PromptDetector` then asks the log. A matching line makes the prompt `certain` and gives its kind, permission and processes. Without one, all stays as in the table. The screen recording reminder stays `privacy` and `possible`, because PromptKit does not read its line, which names no program.
+
 The confidence says whether the window is a prompt at all. How much is known about the prompt is in its kind. `privacy` with `possible` therefore means "a prompt or an alert", and a reader can treat it with less urgency.
 
 ## Log lines
@@ -88,11 +90,13 @@ Read them with `log show --info` or `log stream --level info`: the lines marked 
 | Apple Events | `tccd` | `REQUEST: … function=TCCAccessRequestIndirect, msgID=N`, then on the same thread `Prompting for access to indirect object Finder by PromptLab` | `REPLY: … function=TCCAccessRequestIndirect, msgID=N` |
 | Local Network | `nehelper` | `Local network preference not yet set, prompting for PromptLab (co.sstools.PromptLab)` (Info) | `User responded with local network: 0` (Info). It names no app |
 | | `mDNSResponder` | `Local network alert for (co.sstools.PromptLab) query(…)` (Info) | `Local network alert policy status 'denied' for (co.sstools.PromptLab)` (Info) |
-| Accessibility | | nothing that says so, see below | nothing |
+| Accessibility | the asking program itself | `… activating connection: mach=true listener=false peer=false name=com.apple.universalaccessAuthWarn` (subsystem `com.apple.xpc`), twice | nothing |
 | Keychain item | `securityd` | `displaying keychain prompt for /…/PromptLab.app(PID)` | `user did not approve 'allow' for /…/PromptLab.app(PID)` |
 | Administrator password | `authd` | `Process /…/PromptLab.app (PID …) evaluates 1 rights with flags … (engine N, …)` (Info) with the rights on lines of their own, then `engine N: running mechanism builtin:authenticate (1 of 3)` | `Evaluate cancelled or failed -60006 (engine N)` and `Failed to authorize right 'system.privilege.admin' by client '…'` |
 | Gatekeeper | `syspolicyd` | `present prompt: … type=T, op.ident=N, …` (Info), then on the same thread `Prompt shown (…), waiting for response: PST: … (id: …), (bundle_id: …)` | `handle prompt response=…, op.ident=N, …` (Info) |
-| Screen recording reminder | | not looked for | not looked for |
+| Screen recording reminder | `replayd` | `+[SCAlert showAlertWithTitle:…]`, half a second before the window. It names neither the program nor the reminder, and whether other alerts log it is not known | not looked for |
+
+| Any privacy prompt that has to wait | `tccd` | `Delaying prompt for …` (Info), on the thread of its `AUTHREQ_PROMPTING` | `AUTHREQ_PROMPTING` again, with the same `msgID`, when its turn comes |
 
 The services in `tccd`'s line are `kTCCServiceSystemPolicyDocumentsFolder`, `kTCCServiceSystemPolicyDesktopFolder`, `kTCCServiceAddressBook` (Contacts), `kTCCServiceCalendar`, `kTCCServiceCamera` and `kTCCServiceMicrophone`.
 
@@ -112,19 +116,68 @@ Gatekeeper's type is `QuarantineFirstOpen`, `NotDeveloperID` (blocked) or `Bundl
 - `AUTHREQ_RESULT` and `AUTHREQ_ATTRIBUTION` come with every check, many per second at times. Sample: `control-privacy-answered-silently`.
 - `Process … evaluates 1 rights` comes also when root is granted the right or no interaction is allowed. Only `running mechanism builtin:authenticate` means a prompt. Sample: `control-administrator-answered-silently`.
 - `GK eval - was allowed: 0, show prompt: 1` comes without any dialog.
-- **A second request is logged before it is shown.** `tccd` shows one privacy prompt at a time. The next one logs `AUTHREQ_PROMPTING` at once, waits, and logs it again with the same `msgID` when it appears. Sample: `two-at-once`. So of two open requests, the one on the screen is the older. Three or more were not tried.
-- For Accessibility, `Handling access request to kTCCServiceAccessibility` and `Service kTCCServiceAccessibility does not allow prompting` name the app, but come with every check that finds no permission, with or without a prompt. They can suggest a name for a window that is up. They prove nothing alone.
+- **A second request is logged before it is shown.** `tccd` shows one privacy prompt at a time. The next one logs `AUTHREQ_PROMPTING` at once, waits, and logs it again with the same `msgID` when it appears. Sample: `two-at-once`. So of two open requests, the one on the screen is the older. Three at once behave the same.
+- **Automation does not wait in that queue.** Its prompt is up together with one for the camera, in two windows. Sample: `two-on-the-screen`.
+- For Accessibility, `Handling access request to kTCCServiceAccessibility` and `Service kTCCServiceAccessibility does not allow prompting` name the app, but come with every check that finds no permission, with or without a prompt. They prove nothing alone. The connection to `com.apple.universalaccessAuthWarn` does: it comes only when a program wants the prompt.
 
 ## Which program is named
 
-| Kind | Named in the log | Watch out |
+macOS tells up to three processes apart. They are the same when an app asks for itself. They differ when a command asks that another app started, as in a terminal. The table is for that case: an app, `LabHost`, starts a shell, which starts the command `lab-tool` or `ls`. The samples are those that end in `-by-tool`.
+
+| Kind | Accessing | Requesting | Responsible | The prompt names |
+|---|---|---|---|---|
+| Folder | the command | `sandboxd` | LabHost | LabHost |
+| Contacts, Camera, Microphone | the command (see below) | the command | LabHost | LabHost |
+| Calendar | the command | `calaccessd` | LabHost | LabHost |
+| Automation | the command | the app to be controlled, here Finder | LabHost | LabHost |
+| Accessibility | the command | the command | LabHost | LabHost |
+| Keychain item | the command | **not logged** | **not logged** | the command |
+| Administrator password | the command | **not logged** | **not logged** | the command |
+| Gatekeeper | the app that is opened | **not logged** | **not logged** | the app that is opened |
+| Local Network, for an app | not logged | not logged | name and bundle ID, **no PID** | the app |
+| Local Network, for a command of another app | **no prompt came**, see below | | | |
+| Screen recording reminder | not known | not known | not known | the program |
+
+- For Contacts, Camera and Microphone, `tccd` logs no accessing process, because the requesting one asks for itself. PromptKit gives the same process for both.
+- `tccd` leaves out the responsible process when the asking one is responsible for itself. In the samples, `AUTHREQ_PROMPTING` named the asking process in all 17 cases without that role, and the process in that role in the other 10. PromptKit then gives the same process for both.
+- **An accessibility request does not wait.** The program can have ended while its prompt stays up. Then its PID, name and path are known, but neither its start time nor its parents.
+- The log never says that an accessibility request has ended. A single check that finds two of them and one window names no program. A check that has watched since before the first one is not affected.
+- Gatekeeper's app can be a script, like the sample that is blocked. The process is then `/bin/sh`, so PromptKit gives the app's ID and no name.
+- For keychain items and passwords, macOS does not say which app started the command. The parents of the accessing process show it, as long as the command runs. An empty responsible process means "not known", and never "no other app".
+- **Local Network:** `lab-tool`, started by LabHost, got no prompt in three tries of 45 to 86 seconds, and no refusal either. Neither `nehelper` nor `mDNSResponder` logged anything about it. An app that asks for itself gets the prompt at once. Whether a real terminal behaves the same is not known.
+- The names, IDs and paths come from the log or the running process. They are claims, not proof.
+
+Where the processes are in the log:
+
+| Kind | Line |
+|---|---|
+| Folder, Contacts, Calendar, Camera, Microphone | `AUTHREQ_ATTRIBUTION: msgID=N, attribution={responsible={…}, accessing={…}, requesting={…}, }`, just before `AUTHREQ_PROMPTING`, each with identifier, PID and path. It is not logged again for a prompt that had to wait. `AUTHREQ_PROMPTING` has only the responsible process |
+| Automation | `AttributionChain: responsible={…}, accessing={…}, requesting={…}` (**Info**), between the request and `Prompting for access …` on the same thread. An earlier such line is about the controlled app. Without it, only the name of the responsible app is left |
+| Accessibility | The PID that logs the connection. `AUTHREQ_ATTRIBUTION` with that PID, just before, has the rest |
+| Keychain item | path and PID in the line. The longer form of the line goes on with the item's name, which PromptKit does not pass on |
+| Administrator password | path and PID in `Process … evaluates` (**Info**). Without it, nothing |
+| Local Network | the line itself (**Info**) |
+| Gatekeeper | `id` and `bundle_id`. From the second start on, one or both are `(null)`. The path is a hash. `CoreServicesUIAgent` logs the PID in `LAUNCH: Successful launched … pid=… BUNDLE_ID (quarantined)` (**Info**). The name in the dialog is the file's name, which is not logged |
+
+## What reading the log costs
+
+One `log show --info` with PromptKit's predicate, on a busy Mac with macOS 27.0, on 2026-12-28. Two runs each:
+
+| Stretch | Time | CPU time |
 |---|---|---|
-| Privacy | bundle ID or path in `Sub:{…}`, and `identifier=` and `pid=` in `Resp:{…}` | It is the responsible program, not the one that made the request. In `desktop-by-ls`, `ls` opened the folder and the line names the program that started it. |
-| Apple Events | the names of both apps, without IDs | |
-| Local Network | name and bundle ID | |
-| Keychain | path of the app and PID | `<private>` was not seen here, but the log can hide paths |
-| Administrator password | path and PID, for the client and the creator | |
-| Gatekeeper | `id` and `bundle_id` of the app | From the second start on, one or both are `(null)`. The path is a hash. `CoreServicesUIAgent` still logs `LAUNCH: Successful launched … pid=… BUNDLE_ID (quarantined)`. The app's name in the dialog is the file's name, which is not logged. |
+| 10 s | 1.1 and 2.6 s | 0.5 and 0.7 s |
+| 30 s | 1.2 and 1.3 s | 0.6 and 0.7 s |
+| 1 min | 1.2 and 1.4 s | 0.7 s |
+| 10 min | 3.9 and 4.4 s | 3.3 and 3.6 s |
+| 1 h | 22 and 34 s | 21 and 25 s |
+
+- About a second is the price of starting, also when nothing matches. Up to a minute, the stretch hardly matters. After that the cost grows with it.
+- These runs came before the predicate began with a list of processes. For 10 minutes, that saved about a sixth: 2.8 instead of 3.3 seconds in one run each. The hour was not measured again.
+- Memory was measured with an earlier predicate: at most 59 MB up to 10 minutes, 180 MB for an hour.
+- **On that Mac, lines marked Info were gone after three to four minutes.** Others stay longer; Homelab found them gone within a day. So a prompt that is found late can have a kind, but no program or only a part of it.
+- Only an administrator can read the log. For another user, `log show` ends with `Operation not permitted`, and prompts keep the kind of their window.
+
+So PromptKit reads only while a window is up that it cannot name yet: 30 seconds back at once, and again after 1, 4 and 15 seconds, the last time 10 minutes back. For a window that was there from the start, it reads one minute and then 10 minutes. After that it stops, because an ordinary alert can stay for days.
 
 ## Locked screen
 
@@ -159,5 +212,6 @@ Gatekeeper's type is `QuarantineFirstOpen`, `NotDeveloperID` (blocked) or `Bundl
 | Reminder behind a locked screen | It comes once in a clone, before the lock is possible: answering it is part of setting the clone up. |
 | Other privacy kinds, such as Photos, Reminders, Bluetooth, Downloads folder | PromptLab has no request for them. |
 | Screen Recording's own first request | The image has already granted it to the program that needs it. |
+| Other apps that start commands, such as Terminal | LabHost stands for them. |
 | Gatekeeper for disk images, installer packages and command-line tools | Not tried. |
 | More than one display, another language | The VM has one display and is in English. |

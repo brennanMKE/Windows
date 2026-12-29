@@ -1,0 +1,12 @@
+# The same request by a command that another app started. macOS names that app.
+trigger: scripts/guest/promptlab.sh camera by-tool
+kind: camera
+program: LabHost
+accessing: lab-tool
+requesting: lab-tool
+responsible: LabHost
+text: “LabHost” would like to access the Camera.
+cause: kTCCServiceCamera co.sstools.LabHost
+within: 15
+sip: yes
+reset: Camera co.sstools.LabHost

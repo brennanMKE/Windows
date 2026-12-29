@@ -7,8 +7,8 @@
 #   --working-tree  test the files as they are now. The default is the last
 #                   commit. The scenarios and scripts come from there too.
 #   --detector CMD  the command to test. It runs in the guest at the package's
-#                   root, with the package's tools in PATH. The default is a
-#                   temporary stand-in, scripts/guest/stand-in-detector.sh.
+#                   root, with the package's tools in PATH. The default is
+#                   PromptProbe, which prints what PromptKit finds.
 #   --dir DIR       take scenarios from this folder of the package instead of
 #                   scripts/scenarios.
 #
@@ -16,7 +16,15 @@
 #
 #   trigger      command that causes the prompt, run by bash in the guest
 #   kind         expected kind of prompt, or `none`
-#   program      expected asking program; not with `kind: none`
+#   program      expected asking program, as a person would say it: the app that
+#                macOS holds responsible or else the one that made the request.
+#                `none` if it cannot be known. Not with `kind: none`
+#   confidence   optional: certain, which is the default, or possible
+#   accessing, requesting, responsible
+#                optional: expected name of that process, or `none` if the log
+#                does not tell it. Its start time must be known too, and the
+#                responsible app must be among the accessing one's parents. Not
+#                for accessibility, where the program may have ended.
 #   within       time limit in seconds. With `none`, how long to keep looking.
 #   sip          yes or no: whether it runs with System Integrity Protection on
 #   text         optional: words that the prompt on the screen must contain
@@ -36,9 +44,10 @@
 #                need the bundle ID, because the scripts use those grants.
 #   fresh-clone  optional: yes if it needs a clone of its own
 #
-# The detector prints {"prompts": [{"kind": "...", "program": "..."}]}. An
-# optional "checks" list names the fields to compare, for a detector that does
-# not know them all. An exit code other than 0 counts as a failure.
+# The detector prints {"prompts": [{"kind": "...", "program": "...", "confidence":
+# "...", "accessing": {"pid": N, "start": N, "name": "...", "parents": [{"pid": N}]},
+# "requesting": {}, "responsible": {}}]}, and leaves out what it does not know. An
+# exit code other than 0 counts as a failure.
 #
 # Each scenario gets one line: PASS, FAIL, or INFRA when the VM failed and the
 # result is unknown. Lines go to stdout and progress to stderr. Results go to
@@ -63,7 +72,7 @@ usage_error() {
 }
 
 source_tree=HEAD
-detector=scripts/guest/stand-in-detector.sh
+detector=PromptProbe
 dir=scripts/scenarios
 names=()
 while (($#)); do
@@ -146,11 +155,13 @@ for name in ${names[@]+"${names[@]}"}; do
         [inputs | select(test("^\\s*(#|$)") | not)
             | capture("^(?<key>[a-z-]+):\\s*(?<value>.*\\S)\\s*$") // error("cannot read: \(.)")]
         | from_entries
-        | (keys - ["trigger", "kind", "program", "text", "cause", "within", "sip", "reset", "fresh-clone"]) as $unknown
+        | . as $all | (keys - ["trigger", "kind", "program", "confidence", "accessing", "requesting", "responsible", "text", "cause", "within", "sip", "reset", "fresh-clone"]) as $unknown
         | if $unknown != [] then error("unknown: \($unknown | join(", "))")
           elif (.trigger and .kind) | not then error("trigger and kind are required")
           elif (.kind == "none") == has("program") then error("program goes with a kind other than none")
-          elif .kind == "none" and (has("text") or has("cause")) then error("text and cause go with a kind other than none")
+          elif .kind == "none" and any("text", "cause", "confidence", "accessing", "requesting", "responsible"; . as $key | $all | has($key))
+              then error("nothing but trigger, within, sip, reset and fresh-clone goes with kind none")
+          elif (.confidence // "certain" | IN("certain", "possible")) | not then error("confidence must be certain or possible")
           elif (.cause // "x x" | test("^[A-Za-z.-]+ [^ ]+$")) | not then error("cause must be a cause and a client")
           elif (.reset // "None" | test("^[A-Za-z]+( [A-Za-z0-9.-]+)?$")) | not then error("reset must be a service and optionally a bundle ID")
           elif (.reset // "" | IN("All", "Accessibility", "ScreenCapture", "PostEvent", "ListenEvent"))

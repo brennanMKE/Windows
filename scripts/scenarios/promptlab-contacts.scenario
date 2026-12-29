@@ -2,6 +2,9 @@
 trigger: scripts/guest/promptlab.sh contacts
 kind: contacts
 program: PromptLab
+accessing: PromptLab
+requesting: PromptLab
+responsible: PromptLab
 text: “PromptLab” would like to access your Contacts.
 cause: kTCCServiceAddressBook co.sstools.PromptLab
 within: 15

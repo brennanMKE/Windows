@@ -1,7 +1,10 @@
 # A downloaded app from an unknown developer. There is no button to open it.
 trigger: scripts/guest/gatekeeper.sh blocked
 kind: gatekeeper
-program: GatekeeperSample
+program: co.sstools.GatekeeperSample
+accessing: none
+requesting: none
+responsible: none
 text: Apple could not verify “GatekeeperSample” is free of malware
 cause: gatekeeper-NotDeveloperID co.sstools.GatekeeperSample
 within: 15

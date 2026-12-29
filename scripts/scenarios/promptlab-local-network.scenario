@@ -3,6 +3,8 @@
 trigger: scripts/guest/promptlab.sh local-network
 kind: local-network
 program: PromptLab
+accessing: none
+requesting: none
 text: Allow “PromptLab” to find devices on local networks?
 cause: local-network co.sstools.PromptLab
 within: 40

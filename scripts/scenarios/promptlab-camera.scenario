@@ -2,6 +2,9 @@
 trigger: scripts/guest/promptlab.sh camera
 kind: camera
 program: PromptLab
+accessing: PromptLab
+requesting: PromptLab
+responsible: PromptLab
 text: “PromptLab” would like to access the Camera.
 cause: kTCCServiceCamera co.sstools.PromptLab
 within: 15

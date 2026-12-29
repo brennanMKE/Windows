@@ -1,0 +1,8 @@
+# Wrong on purpose, so it must FAIL: macOS holds LabHost responsible, not the
+# command that opens the folder.
+trigger: open -n -W ~/verify-bin/LabHost.app --args /bin/ls ~/Desktop
+kind: folder
+program: ls
+within: 8
+sip: yes
+reset: SystemPolicyDesktopFolder co.sstools.LabHost

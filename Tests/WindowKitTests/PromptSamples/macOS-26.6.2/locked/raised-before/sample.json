@@ -4,22 +4,27 @@
   "macOS": "26.6.2",
   "prompts": [
     {
+      "accessing": "PromptLab",
       "kind": "camera",
       "program": "PromptLab"
     },
     {
+      "accessing": "PromptLab",
       "kind": "keychain",
       "program": "PromptLab"
     },
     {
-      "kind": "admin-password",
+      "accessing": "PromptLab",
+      "kind": "password",
       "program": "PromptLab"
     },
     {
+      "accessing": "PromptLab",
       "kind": "accessibility",
       "program": "PromptLab"
     },
     {
+      "accessing": "GatekeeperSample",
       "kind": "gatekeeper",
       "program": "GatekeeperSample"
     }

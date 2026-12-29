@@ -1,9 +1,12 @@
 #!/bin/bash
 # Start PromptLab for one kind of prompt, and wait until it has its answer.
 #
-# Usage: scripts/guest/promptlab.sh KIND
+# Usage: scripts/guest/promptlab.sh KIND [by-tool]
 #
-# The trigger of the promptlab-* scenarios. `open` starts the app, so macOS
+# With by-tool, LabHost.app starts PromptLab's code as a command-line tool, as a
+# terminal does. macOS then holds LabHost responsible.
+#
+# The trigger of the promptlab-* and hosted-* scenarios. `open` starts the app, so macOS
 # charges the request to PromptLab and not to the guest agent. PromptLab's log
 # is printed at the end, also when this script is stopped while it waits. Exits
 # 0 if PromptLab got an answer, whatever it was.
@@ -13,6 +16,11 @@ if [[ $(/usr/sbin/sysctl -n kern.hv_vmm_present) != 1 ]]; then
     exit 2
 fi
 kind=${1:?which kind?}
+case ${2-} in
+'') app=PromptLab ;;
+by-tool) app=LabHost ;;
+*) echo "Unknown argument: $2" >&2; exit 64 ;;
+esac
 work=$(mktemp -d) || exit 2
 log=$work/promptlab.jsonl
 disk='' keychain=''
@@ -61,19 +69,24 @@ if [[ $kind == local-network ]]; then
     # macOS starts to check an app's use of the local network only a second or
     # two after the app was first started. Until then it allows it without a
     # prompt. So start it once without a request, and wait for nehelper's word.
-    open -n -W ~/verify-bin/PromptLab.app --args --help
+    if [[ $app == PromptLab ]]; then
+        open -n -W ~/verify-bin/PromptLab.app --args --help
+    else
+        open -n -W ~/verify-bin/LabHost.app --args /usr/bin/true
+    fi
     known() {
         [[ $(log show --last boot --style compact --predicate "process == 'nehelper' AND
             eventMessage CONTAINS 'networkprivacy' AND
-            eventMessage ENDSWITH 'for co.sstools.PromptLab'" 2>/dev/null) == *Populating* ]]
+            eventMessage ENDSWITH 'for co.sstools.$app'" 2>/dev/null) == *Populating* ]]
     }
     tries=20
     until known; do
-        ((tries-- > 0)) || { echo "macOS did not take note of PromptLab" >&2; exit 2; }
+        ((tries-- > 0)) || { echo "macOS did not take note of $app" >&2; exit 2; }
         sleep 0.5
     done
 fi
 
 : >"$log"
-open -n -W --stdout "$log" --stderr "$work/stderr.txt" ~/verify-bin/PromptLab.app --args "${arguments[@]}"
+[[ $app == LabHost ]] && arguments=("$HOME/verify-bin/lab-tool" "${arguments[@]}")
+open -n -W --stdout "$log" --stderr "$work/stderr.txt" ~/verify-bin/"$app.app" --args "${arguments[@]}"
 grep -q '"event":"answered"' "$log"

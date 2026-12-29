@@ -1,4 +1,4 @@
-2026-12-29 04:56:08.690 I  syspolicyd[258:1aa9] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1
-2026-12-29 04:56:08.725 I  nehelper[215:1afa] [com.apple.networkextension:] User responded with local network: 0
-2026-12-29 04:56:08.728 I  nehelper[215:1afa] [com.apple.networkextension:] Got local network response: 0, delivering reply
-2026-12-29 04:56:08.728 I  mDNSResponder[229:1c34] [com.apple.mdns:trust] Local network alert policy status 'denied' for (co.sstools.PromptLab).
+2026-12-29 05:56:28.114 I  syspolicyd[259:1abc] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1
+2026-12-29 05:56:28.147 I  nehelper[215:435] [com.apple.networkextension:] User responded with local network: 0
+2026-12-29 05:56:28.150 I  nehelper[215:1afb] [com.apple.networkextension:] Got local network response: 0, delivering reply
+2026-12-29 05:56:28.150 I  mDNSResponder[229:525] [com.apple.mdns:trust] Local network alert policy status 'denied' for (co.sstools.PromptLab).
