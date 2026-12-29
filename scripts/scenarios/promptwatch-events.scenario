@@ -1,0 +1,4 @@
+# promptwatch tells of a prompt, who asks, and its end, also when it is up for a moment.
+test: scripts/guest/promptwatch.sh events
+within: 120
+sip: yes

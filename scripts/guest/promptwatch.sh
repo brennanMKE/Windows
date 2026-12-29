@@ -1,0 +1,298 @@
+#!/bin/bash
+# What promptwatch writes for real prompts. The promptwatch-* scenarios.
+#
+#   promptwatch.sh events    a prompt appears, is named and clears, and a short one does
+#   promptwatch.sh restart   prompts that are open at the start; IDs after a restart;
+#                            `promptwatch check` and its exit codes
+#   promptwatch.sh two       two prompts at once, and one more while the log is slow
+#   promptwatch.sh lock      a lock and an unlock, and `check` behind a lock
+#   promptwatch.sh ends      how it ends, and that nothing is left behind
+#   promptwatch.sh idle MINUTES
+#                            CPU time and memory, without prompts, and then with one a
+#                            minute for as long again
+#
+# start-watch.pl starts it, through LabHost, as a terminal service would.
+
+# shellcheck source=scripts/guest/test-lib.sh
+source "$(dirname "$0")/test-lib.sh"
+tool=$HOME/verify-bin/promptwatch
+mark="promptwatch-$(uuidgen)"
+logger "$mark"
+
+# --- Starting it ---
+
+runs=0
+launch() { # ARGUMENT...
+    dir=$out/run$((runs += 1))
+    mkdir -p "$dir" && : >"$dir/events"
+    start open -n -W ~/verify-bin/LabHost.app --args "$PWD/scripts/guest/start-watch.pl" "$dir" "$tool" "$@"
+    wait_for 15 test -s "$dir/pid" || fail "it did not start"
+    pid=$(cat "$dir/pid")
+}
+has_ended() { [[ -s $dir/exit ]]; }
+ended_with() { # SECONDS CODE
+    wait_for "$1" has_ended || fail "it still runs"
+    [[ $(cat "$dir/exit") == "$2" ]] || fail "exit code $(cat "$dir/exit") instead of $2"
+}
+group_is_empty() { ! pgrep -g "$pid" >/dev/null; }
+end_watch() {
+    kill -TERM -- "-$pid"
+    ended_with 3 143
+    wait_for 3 group_is_empty || fail "left behind: $(ps -o pid,command -g "$pid")"
+}
+checked() { # CODE: runs `check`, whose lines are then in $dir/events
+    launch check --json
+    ended_with 40 "$1"
+}
+# macOS remembers a refusal, and would not ask again.
+forget() {
+    # LabHost is known only after its first start.
+    tccutil reset All co.sstools.PromptLab >/dev/null 2>&1
+    tccutil reset All co.sstools.LabHost >/dev/null 2>&1
+}
+# On a failure too, nothing may go on.
+trap 'pkill -9 -x promptwatch; stop_all; forget' EXIT
+forget
+
+# --- Its lines ---
+
+# events JQ: of all lines of this run, as an array.
+events() { jq -es "$1" "$dir/events" 2>/dev/null; }
+expect() { # SECONDS JQ_CONDITION WHAT
+    wait_for "$1" events "$2" >/dev/null || fail "not seen: $3. Got: $(cut -c1-300 "$dir/events" | tail -5)"
+    say "$3"
+}
+names_are() { # NAME... all events of this run
+    local names
+    names=$(jq -r .event "$dir/events" | xargs)
+    [[ $names == "$*" ]] || fail "expected '$*', got '$names'"
+    say "events: $names"
+}
+id_of() { events "[.[] | select(.event == \"appeared\")][$1].id" | tr -d '"'; }
+number_of_events() { wc -l <"$dir/events" | tr -d ' '; }
+time_of() { sed -n "$(($1 + 1))p" "$dir/times"; } # the index of the line
+
+# When macOS logged the last prompt, in seconds since 1970.
+prompt_logged() {
+    log show --last 2m --info --style ndjson --predicate \
+        "process == 'tccd' AND eventMessage BEGINSWITH 'AUTHREQ_PROMPTING'" |
+        perl -MTime::Local -ne '
+            $time = timegm($6 - 0, $5, $4, $3, $2 - 1, $1) + "0.$7" - "${8}1" * ($9 * 3600 + $10 * 60)
+                if /"timestamp":"(\d+)-(\d+)-(\d+) (\d+):(\d+):(\d+)\.(\d+)([+-])(\d\d)(\d\d)"/;
+            END { printf "%.3f", $time }'
+}
+delays() { # INDEX of the `appeared` line, with `updated` after it
+    local logged
+    logged=$(prompt_logged)
+    say "after macOS logged the prompt: appeared $(seconds_since "$logged" "$(time_of "$1")") s, named $(seconds_since "$logged" "$(time_of $(($1 + 1)))") s"
+}
+seconds_since() { perl -e 'printf "%.2f", $ARGV[1] - $ARGV[0]' "$1" "$2"; }
+
+# It has to stay out of everything that a prompt could come from.
+raised_nothing() {
+    log show --last boot --info --style compact --predicate \
+        "(process == 'tccd' AND eventMessage BEGINSWITH 'AUTHREQ_PROMPTING') OR
+         (process == 'logger' AND eventMessage CONTAINS '$mark')" |
+        sed "1,/$mark/d" >"$out/prompting.log"
+    ! grep -q promptwatch "$out/prompting.log" || fail "it raised a prompt"
+    # Nor may it say what a window or a keychain item is called.
+    ! grep -lE '"title"|PromptLab\.sample|Accessibility Access|Untitled' "$out"/run*/events || fail "a title or an item's name"
+    [[ -z $(cat "$out"/run*/errors) ]] || say "stderr: $(cat "$out"/run*/errors | sort | uniq -c)"
+}
+
+camera() { start scripts/guest/promptlab.sh camera "$@"; }
+none_is_up() {
+    ! windows --json | jq -e 'any(.[]; .bundleID | IN("com.apple.UserNotificationCenter", "com.apple.SecurityAgent"))' >/dev/null
+}
+# Of two windows, one press can reach only one.
+dismiss_all() {
+    local tries=10
+    until none_is_up; do
+        ((tries-- > 0)) || fail "the prompts did not go away"
+        prompt-ui dismiss
+        sleep 0.7
+    done
+}
+is_up() { windows --json | jq -e 'any(.[]; .bundleID == "com.apple.UserNotificationCenter")' >/dev/null; }
+
+case ${1-} in
+events)
+    cat >"$out/hook" <<'HOOK'
+#!/bin/sh
+[ $# = 0 ] && exec cat >>"$(dirname "$0")/hook.jsonl"
+HOOK
+    chmod +x "$out/hook"
+    launch watch --json --on-event "$out/hook"
+    expect 5 '.[0].event == "ready"' "ready"
+    camera by-tool
+    expect 30 '.[1] | .event == "appeared" and .state == "visible"' "appeared"
+    # shellcheck disable=SC2016  # $host is jq's
+    expect 10 '.[2] | .event == "updated" and .kind == "camera" and .confidence == "certain"
+        and .permission == "kTCCServiceCamera" and .accessing.name == "lab-tool"
+        and .responsible.name == "LabHost" and .requesting.start != null
+        and (.responsible.pid as $host | any(.accessing.parents[]; .pid == $host))' "updated, with the processes"
+    delays 1
+    sleep 2
+    dismiss_all
+    expect 5 '.[3].event == "cleared" and .[3].id == .[1].id' "cleared"
+    stop "$started"
+    forget
+
+    # Answered after a second and a half.
+    camera by-tool
+    wait_for 30 is_up || fail "no second prompt"
+    sleep 1.5
+    dismiss_all
+    expect 5 '[.[4:][].event] | first == "appeared" and last == "cleared"' "a short prompt appeared and cleared"
+    sleep 3
+    end_watch
+    diff "$dir/events" "$out/hook.jsonl" || fail "the program did not get each event once"
+    result="short prompt: $(events '[.[4:][].event] | join(" ")' | tr -d '"')"
+    ;;
+
+restart)
+    checked 1
+    names_are ready
+    camera
+    wait_for 30 is_up || fail "no prompt"
+    start scripts/guest/promptlab.sh keychain
+    wait_for 30 pgrep -xq SecurityAgent
+    sleep 3
+    launch watch --json
+    expect 5 '[.[:3][].event] == ["appeared", "appeared", "ready"] and .[2].complete == null' "two prompts, and then ready"
+    expect 15 'any(.[]; .event == "updated" and .kind == "keychain") and any(.[]; .event == "updated" and .kind == "camera")' "both named"
+    first=$(id_of 0) second=$(id_of 1)
+    kill -KILL -- "-$pid"
+    ended_with 3 137
+    launch watch --json --interval 2
+    expect 5 '[.[:3][].event] == ["appeared", "appeared", "ready"]' "both again after a restart"
+    [[ "$(id_of 0) $(id_of 1)" == "$first $second" ]] || fail "other IDs"
+    end_watch
+    checked 0
+    names_are appeared appeared ready
+    [[ "$(id_of 0) $(id_of 1)" == "$first $second" ]] || fail "check has other IDs"
+    events '[.[:2][] | .kind] == ["camera", "keychain"]' >/dev/null || fail "check names other kinds"
+    dismiss_all
+    sleep 2
+    checked 1
+    result="the same IDs from two runs of watch and one of check"
+    ;;
+
+two)
+    launch watch --json
+    expect 5 '.[0].event == "ready"' "ready"
+    camera
+    expect 30 'any(.[]; .kind == "camera")' "camera"
+    start scripts/guest/promptlab.sh apple-events
+    expect 30 'any(.[]; .kind == "automation") and ([.[] | select(.event == "appeared").id] | unique | length) == 2' "automation"
+    dismiss_all
+    expect 10 '[.[] | select(.event == "cleared").id] | unique | length == 2' "both cleared"
+
+    # Stop its reader of the log, as if the log took long.
+    forget
+    before=$(number_of_events)
+    camera
+    log_child() { log_pid=$(pgrep -g "$pid" -x log); }
+    wait_for 30 log_child || fail "it did not read the log"
+    kill -STOP "$log_pid"
+    start scripts/guest/promptlab.sh admin-password
+    expect 20 ".[$before:] | [.[] | select(.event == \"appeared\").kind] == [\"privacy\", \"keychain-or-password\"]" "a prompt during a slow read"
+    kill -0 "$log_pid" 2>/dev/null || fail "the read had ended"
+    dismiss_all
+    expect 5 ".[$before:] | map(select(.event == \"cleared\")) | length == 2" "both cleared during the slow read"
+    kill -0 "$log_pid" 2>/dev/null || fail "the read had ended"
+    end_watch
+    ! kill -0 "$log_pid" 2>/dev/null || fail "its log command goes on"
+    result="two at once, and two more while the log hung"
+    ;;
+
+lock)
+    launch watch --json
+    expect 5 '.[0].event == "ready" and .[0].complete == null' "ready"
+    camera
+    expect 30 'any(.[]; .kind == "camera")' "camera"
+    before=$(number_of_events)
+    display_off
+    sleep 3
+    [[ $(number_of_events) == "$before" ]] || fail "the lock changed something: $(tail -1 "$dir/events")"
+    say "the lock changes nothing here"
+    start scripts/guest/promptlab.sh admin-password
+    expect 30 ".[$before:] | any(.kind == \"password\")" "a prompt behind the lock"
+    before=$(number_of_events)
+    display_on
+    expect 5 ".[$before:] | [.[].event] == [\"appeared\", \"appeared\", \"ready\"] and .[2].complete == null" "all listed again after the unlock"
+    events '([.[] | select(.event == "appeared").id] | unique | length) == 2' >/dev/null || fail "other IDs after the unlock"
+    dismiss_all
+    expect 5 'map(select(.event == "cleared")) | length == 2' "both cleared"
+    end_watch
+    display_off
+    checked 2
+    names_are ready
+    events '.[0].complete == false and .[0].reason == "screen-locked"' >/dev/null || fail "check does not tell of the lock"
+    display_on
+    result="the same IDs before, during and after a lock"
+    ;;
+
+ends)
+    launch watch --json --interval 3600
+    expect 5 '.[0].event == "ready"' "ready"
+    [[ $(ps -o ppid=,pgid=,tty= -p "$pid" | awk '{ print $2, $3 }') == "$pid ??" ]] || fail "not in a session of its own"
+    pkill -USR1 -f "start-watch.pl $dir"
+    ended_with 2 0
+    say "ends when its output is closed, an hour before the next look"
+    launch watch --json --interval 3600
+    expect 5 '.[0].event == "ready"' "ready"
+    end_watch
+    say "ends on SIGTERM"
+    # Only the process itself gets the signal, while it reads the log and runs a program.
+    printf '#!/bin/sh\nexec sleep 100\n' >"$out/hang"
+    chmod +x "$out/hang"
+    launch watch --json --on-event "$out/hang"
+    camera
+    reads() { pgrep -g "$pid" -x log >/dev/null && pgrep -g "$pid" -x sleep >/dev/null; }
+    wait_for 30 reads || fail "no log command and program"
+    [[ $(pgrep -g "$pid" | wc -l) -ge 3 ]] || fail "its children left the group"
+    kill -TERM "$pid"
+    ended_with 2 143
+    wait_for 2 group_is_empty || fail "left behind: $(ps -o pid,command -g "$pid")"
+    dismiss_all
+    result="ends when asked to, and leaves nothing behind"
+    ;;
+
+idle)
+    minutes=${2:?minutes}
+    launch watch --json
+    expect 5 '.[0].event == "ready"' "ready"
+    usage() { # MINUTE
+        local footprint
+        footprint=$(footprint -p "$pid" 2>/dev/null | awk '/phys_footprint:/ { print $2 $3; exit }')
+        say "minute $1: CPU $(ps -o time= -p "$pid" | xargs), RSS $(ps -o rss= -p "$pid" | xargs) KB, footprint ${footprint:-unknown}, threads $(ps -M -p "$pid" | tail -n +2 | wc -l | xargs)"
+    }
+    usage 0
+    for ((minute = 1; minute <= minutes; minute++)); do
+        sleep 60
+        usage "$minute"
+    done
+    names_are ready
+    say "a prompt each minute"
+    for ((; minute <= 2 * minutes; minute++)); do
+        camera
+        wait_for 30 is_up || fail "no prompt"
+        sleep 8
+        # Three lines for each prompt, after `ready`.
+        delays $((1 + 3 * (minute - minutes - 1)))
+        dismiss_all
+        sleep 1
+        stop "$started"
+        forget
+        sleep 45
+        usage "$minute"
+    done
+    events "map(select(.event == \"cleared\")) | length == $minutes" >/dev/null || fail "not every prompt was seen"
+    end_watch
+    result="$minutes minutes idle and $minutes prompts: $(grep 'minute' "$out/test.log" | tail -2 | head -1 | cut -d' ' -f2-)"
+    ;;
+*) exit 64 ;;
+esac
+raised_nothing
+say "$result"

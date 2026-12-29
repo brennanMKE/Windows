@@ -1,0 +1,4 @@
+# It ends when asked to or when nobody reads, and leaves no process behind.
+test: scripts/guest/promptwatch.sh ends
+within: 90
+sip: yes

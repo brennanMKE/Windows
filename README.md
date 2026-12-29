@@ -1,8 +1,9 @@
 # Windows
 
-Two macOS command-line tools built from one Swift package:
+Three macOS command-line tools built from one Swift package:
 
 - **`windows`** — lists visible windows with their window ID, process ID, application name, and bundle identifier.
+- **`promptwatch`** — tells when macOS shows a permission prompt, and who asks. See [promptwatch](#promptwatch--permission-prompts).
 - **`shotd`** — a screenshot agent that runs inside the user's GUI session, so a window can be captured from another machine over SSH. See [shotd](#shotd--remote-screenshot-agent).
 
 ## Features
@@ -30,7 +31,7 @@ xcode-select --install
 
 ### Quick Install
 
-Run the install script to build and install to `~/bin/`:
+Run the install script to build and install `windows` and `promptwatch` to `~/bin/`:
 
 ```bash
 chmod +x install.sh
@@ -45,7 +46,7 @@ export PATH="$HOME/bin:$PATH"
 
 `shotd` is optional and is installed only if it can be signed, because its Screen
 Recording permission depends on the signature. Without the maintainer's signing
-identity, the script installs `windows` and skips `shotd`. To install both, name
+identity, the script installs the other two and skips `shotd`. To install it too, name
 an identity from `security find-identity -v -p codesigning`:
 
 ```bash
@@ -62,11 +63,13 @@ Build the project:
 swift build -c release
 ```
 
-Copy the executable to your bin folder:
+Copy the executables to your bin folder:
 
 ```bash
-cp .build/release/windows ~/bin/windows.new
-mv -f ~/bin/windows.new ~/bin/windows
+for tool in windows promptwatch; do
+    cp .build/release/$tool ~/bin/$tool.new
+    mv -f ~/bin/$tool.new ~/bin/$tool
+done
 ```
 
 ## Usage
@@ -190,6 +193,20 @@ windows --help
 ```bash
 windows --version
 ```
+
+## `promptwatch` — permission prompts
+
+A permission prompt holds up whatever asked for it until someone at the screen answers. On a Mac that is used remotely, nobody sees it. `promptwatch` writes a line of JSON when a prompt appears and when it is gone, with its kind and the program that asks.
+
+```bash
+promptwatch watch --json                         # until it is ended
+promptwatch watch --json --on-event ~/bin/notify # and run a program for each event
+promptwatch check --json                         # what is open now, then exit
+```
+
+It covers privacy prompts, keychain and administrator passwords, Accessibility and Gatekeeper. It only looks: it answers nothing, needs no permission and raises no prompt. To name the program it reads the system log, which takes an administrator's account. It never reports window titles or the names of keychain items.
+
+`check` exits with 0 if a prompt is open, 1 if none is, and 2 if that cannot be told. [docs/promptwatch-events.md](docs/promptwatch-events.md) describes the lines, the options and what a locked screen means. It was tested on macOS 26.
 
 ## `shotd` — remote screenshot agent
 
@@ -315,4 +332,4 @@ The tool uses native macOS APIs:
 
 `windows` parses its command line with
 [swift-argument-parser](https://github.com/apple/swift-argument-parser), the only
-third-party dependency. `shotd` has none.
+third-party dependency. So does `promptwatch`. `shotd` has none.

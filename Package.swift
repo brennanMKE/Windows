@@ -54,6 +54,14 @@ let package = Package(
             name: "PromptKit",
             dependencies: ["WindowKit"]
         ),
+        // Tells when a prompt appears and when it is gone. The logic is in PromptKit.
+        .executableTarget(
+            name: "promptwatch",
+            dependencies: [
+                "PromptKit",
+                .product(name: "ArgumentParser", package: "swift-argument-parser"),
+            ]
+        ),
         // The detector that scripts/verify.sh tests. install.sh leaves it out.
         .executableTarget(
             name: "PromptProbe",

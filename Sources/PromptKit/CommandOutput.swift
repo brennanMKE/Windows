@@ -12,7 +12,7 @@ public enum LogError: Error, Equatable {
 }
 
 /// Runs a program and returns what it prints. Not `Foundation.Process`, because the
-/// child must stay in this process's group: who ends the group must end it too.
+/// child must stay in this process's group.
 enum CommandOutput {
     static func run(_ path: String, _ arguments: [String], timeout: TimeInterval, limit: Int) throws(LogError) -> Data {
         var ends: [Int32] = [0, 0]
@@ -26,24 +26,11 @@ enum CommandOutput {
         posix_spawn_file_actions_adddup2(&actions, ends[1], 1)
         posix_spawn_file_actions_addopen(&actions, 2, "/dev/null", O_WRONLY, 0)
 
-        var attributes: posix_spawnattr_t?
-        posix_spawnattr_init(&attributes)
-        defer { posix_spawnattr_destroy(&attributes) }
-        // The caller's other files stay closed, and its signal settings do not count.
-        var signals = sigset_t()
-        sigfillset(&signals)
-        posix_spawnattr_setsigdefault(&attributes, &signals)
-        sigemptyset(&signals)
-        posix_spawnattr_setsigmask(&attributes, &signals)
-        posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK))
-
-        let argv = strings([path] + arguments)
-        let environment = strings(["PATH=/usr/bin:/bin:/usr/sbin:/sbin", "LC_ALL=C"])
-        defer { (argv + environment).forEach { free($0) } }
-        var pid: pid_t = 0
-        let started = posix_spawn(&pid, path, &actions, &attributes, argv, environment)
+        let started = Result { () throws(LogError) in
+            try Children.start(path, arguments, ["PATH=/usr/bin:/bin:/usr/sbin:/sbin", "LC_ALL=C"], &actions)
+        }
         close(ends[1])
-        guard started == 0 else { throw .notStarted(started) }
+        let pid = try started.get()
 
         let deadline = ContinuousClock.now + .seconds(timeout)
         var output = Data()
@@ -61,26 +48,9 @@ enum CommandOutput {
         }
 
         // The end of the output is normally the end of the program too.
-        var status: Int32 = 0
-        var ended = waitpid(pid, &status, WNOHANG)
-        while ended == 0 && failure == nil {
-            if ContinuousClock.now >= deadline { failure = .timedOut; break }
-            usleep(2000)
-            ended = waitpid(pid, &status, WNOHANG)
-        }
-        if ended == 0 {
-            kill(pid, SIGKILL)
-            while waitpid(pid, &status, 0) == -1 && errno == EINTR {}
-        }
+        let code = try Children.finish(pid, by: deadline, isNeeded: failure == nil)
         if let failure { throw failure }
-        // The low seven bits are the signal, and the next byte is the exit code.
-        let code = status & 0x7f == 0 ? (status >> 8) & 0xff : 128 + status & 0x7f
         guard code == 0 else { throw .failed(code) }
         return output
-    }
-
-    /// Copies, with the nil at the end that C wants.
-    private static func strings(_ strings: [String]) -> [UnsafeMutablePointer<CChar>?] {
-        strings.map { string in strdup(string) } + [nil]
     }
 }

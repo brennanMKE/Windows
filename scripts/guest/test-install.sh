@@ -61,6 +61,7 @@ rm -rf ~/bin
 check "it exits 0" test $? = 0
 cat "$out/install-skip.log"
 check "windows is installed and runs" ~/bin/windows --version
+check "promptwatch is installed and runs" ~/bin/promptwatch --version
 check "shotd is not installed" test ! -e ~/bin/shotd
 check "it says that shotd was skipped" grep -q '^Skipped shotd' "$out/install-skip.log"
 

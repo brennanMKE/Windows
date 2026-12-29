@@ -1,0 +1,5 @@
+# CPU time and memory over half an hour without prompts, and then half an hour with one
+# a minute. Too long for each run: scripts/verify.sh --dir scripts/scenarios/long
+test: scripts/guest/promptwatch.sh idle 30
+within: 4500
+sip: yes

@@ -6,7 +6,7 @@ import WindowKit
 ///
 /// Call `look()` as often as wanted. It is cheap, and returns at once what is known. When
 /// `wantsLog` is true then, call `readLog()`, which takes about a second, and `look()`
-/// again. An answer that the log does not give leaves the prompt less specific, and
+/// again. Or read the log on another thread with `nextRead()` and `finish(_:with:)`. An answer that the log does not give leaves the prompt less specific, and
 /// never hides it.
 public struct PromptDetector {
     public enum Failure: Error, Equatable {
@@ -28,7 +28,7 @@ public struct PromptDetector {
     /// may still change because of that. In a VM with macOS 26 it takes less than a second.
     static let settling: TimeInterval = 10
 
-    private struct Window: Hashable {
+    fileprivate struct Window: Hashable {
         var id: UInt32
         var pid: Int32
     }
@@ -160,11 +160,26 @@ public struct PromptDetector {
         }.map(\.key)
     }
 
+    /// A read of the log that is due, for a caller that must not wait for it.
+    public struct LogRead: Sendable {
+        /// How far back to read.
+        public var seconds: Int
+        /// Those that were up before the read, so that their lines can be in it.
+        fileprivate var windows: Set<Window>
+    }
+
     /// Reads the log once, if that is due, and adds what it says to the prompts. The
     /// next `look()` returns them.
     public mutating func readLog() {
+        guard let read = nextRead() else { return }
+        finish(read, with: Result { try log.entries(last: read.seconds) })
+    }
+
+    /// The read that is due now, or nil. It counts as done. Read the log elsewhere, go on
+    /// looking meanwhile, and hand the result to `finish`. One at a time.
+    public mutating func nextRead() -> LogRead? {
         let due = due
-        guard !due.isEmpty else { return }
+        guard !due.isEmpty else { return nil }
         let uptime = uptime()
         let seconds = due.map { window in
             let state = states[window]!
@@ -173,12 +188,15 @@ public struct PromptDetector {
             return state.schedule[state.reads].seconds + Int((uptime - state.firstSeenUptime + max(0, min(age, 3600))).rounded(.up))
         }.max()!
         for window in due { states[window]!.reads += 1 }
+        return LogRead(seconds: seconds, windows: Set(states.keys))
+    }
 
+    /// Adds what the log said to the prompts that were up when the read began.
+    public mutating func finish(_ read: LogRead, with result: Result<[LogEntry], any Error>) {
         let entries: [LogEntry]
-        do {
-            entries = try log.entries(last: seconds)
-            logError = nil
-        } catch {
+        switch result {
+        case .success(let value): (entries, logError) = (value, nil)
+        case .failure(let error):
             logError = error
             return
         }
@@ -186,7 +204,7 @@ public struct PromptDetector {
             // The process that waits for the answer may have ended without a word.
             (request.keeper?.isRunning(in: processes) ?? true) && !finished.contains(request.key)
         }
-        match(requests)
+        match(requests, with: read.windows)
     }
 
     /// Looks and reads until there is nothing more to learn, for a single check. That is
@@ -204,7 +222,7 @@ public struct PromptDetector {
 
     // MARK: - Which window belongs to which request
 
-    private mutating func match(_ requests: [PromptRequest]) {
+    private mutating func match(_ requests: [PromptRequest], with windows: Set<Window>) {
         // More details for those that have been matched before.
         for (window, state) in states where state.key != nil && !state.isComplete {
             if let request = requests.first(where: { $0.key == state.key }) { assign(request, to: window) }
@@ -212,7 +230,7 @@ public struct PromptDetector {
         let taken = Set(states.values.compactMap(\.key))
         for owner in PromptOwner.allCases {
             let open = requests.filter { $0.owner == owner && !taken.contains($0.key) }
-            let free = states.filter { $0.value.owner == owner && $0.value.key == nil }
+            let free = states.filter { $0.value.owner == owner && $0.value.key == nil && windows.contains($0.key) }
                 .sorted { $0.key.id < $1.key.id }
             // A window that was up before the request, or came long after it, is not its window.
             func fits(_ state: State, _ request: PromptRequest) -> Bool {

@@ -1,0 +1,4 @@
+# A prompt keeps its ID through a lock and an unlock.
+test: scripts/guest/promptwatch.sh lock
+within: 150
+sip: yes

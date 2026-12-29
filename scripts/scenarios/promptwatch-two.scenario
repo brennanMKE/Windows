@@ -1,0 +1,4 @@
+# Two prompts at once are told apart, and a slow log holds nothing up.
+test: scripts/guest/promptwatch.sh two
+within: 180
+sip: yes

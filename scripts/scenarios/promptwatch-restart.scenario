@@ -1,0 +1,4 @@
+# Prompts that are open at the start are listed, and keep their IDs after a restart.
+test: scripts/guest/promptwatch.sh restart
+within: 150
+sip: yes

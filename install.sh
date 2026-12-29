@@ -3,11 +3,11 @@
 set -e
 
 # Build in release mode
-echo "Building windows CLI..."
+echo "Building windows and promptwatch..."
 swift build -c release
 
 # Check if build succeeded
-if [ ! -f ".build/release/windows" ]; then
+if [ ! -f ".build/release/windows" ] || [ ! -f ".build/release/promptwatch" ]; then
     echo "Error: Build failed or binary not found" >&2
     exit 1
 fi
@@ -31,6 +31,9 @@ install_binary() {
 }
 
 install_binary windows
+# It needs no permission, so the linker's ad-hoc signature will do. A copy that is
+# running goes on until it is restarted.
+install_binary promptwatch
 
 # shotd is the screenshot agent. It is installed here but NOT loaded: it only
 # works as a LaunchAgent inside an Aqua session, and it needs Screen Recording
@@ -89,4 +92,5 @@ elif [ -f ".build/release/shotd" ]; then
 fi
 
 echo "✓ Successfully installed windows to ~/bin/windows"
-echo "✓ Run 'windows --help' to get started"
+echo "✓ Successfully installed promptwatch to ~/bin/promptwatch"
+echo "✓ Run 'windows --help' or 'promptwatch --help' to get started"

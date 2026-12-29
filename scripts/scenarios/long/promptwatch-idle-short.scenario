@@ -1,0 +1,4 @@
+# The same for five minutes each, to see growth without waiting an hour.
+test: scripts/guest/promptwatch.sh idle 5
+within: 900
+sip: yes

@@ -1,5 +1,5 @@
 /// What a prompt is about. The raw values are part of the event format in
-/// issues/0024.md. Later versions may add some.
+/// docs/promptwatch-events.md. Later versions may add some.
 public enum PromptKind: String, CaseIterable, Codable, Sendable {
     /// The Desktop, Documents or Downloads folder.
     case folder

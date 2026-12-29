@@ -42,7 +42,7 @@ public struct Prompt: Equatable, Sendable {
 }
 
 /// One process of a request. The coded form is that of the event format in
-/// issues/0024.md.
+/// docs/promptwatch-events.md.
 public struct PromptProcess: Equatable, Codable, Sendable {
     public var pid: Int32?
     /// In microseconds since 1970. Missing if the process was gone, or if another one
