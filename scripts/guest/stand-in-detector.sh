@@ -7,7 +7,7 @@
 
 windows --json | jq 'map(select(.bundleID | IN(
     "com.apple.UserNotificationCenter", "com.apple.accessibility.universalAccessAuthWarn",
-    "com.apple.SecurityAgent"))) | {
+    "com.apple.SecurityAgent", "com.apple.coreservices.uiagent"))) | {
     detector: "stand-in",
     checks: [],
     prompts: map({ kind: null, program: null, owner: .bundleID, windowID })

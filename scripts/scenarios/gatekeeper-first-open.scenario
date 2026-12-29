@@ -1,0 +1,8 @@
+# The first start of a downloaded app that Gatekeeper accepts.
+trigger: scripts/guest/gatekeeper.sh first-open
+kind: gatekeeper
+program: GatekeeperSample
+text: “GatekeeperSample” is an app downloaded from the Internet. Are you sure you want to open it?
+cause: gatekeeper-QuarantineFirstOpen com.apple.FileMerge
+within: 15
+sip: yes

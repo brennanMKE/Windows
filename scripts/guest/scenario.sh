@@ -65,6 +65,8 @@ causes_logged() { # MARK FILE
          (process == 'securityd' AND eventMessage BEGINSWITH 'displaying keychain prompt') OR
          (process == 'authd' AND (eventMessage CONTAINS ' evaluates ' OR
             eventMessage CONTAINS 'running mechanism builtin:authenticate')) OR
+         (process == 'syspolicyd' AND (eventMessage BEGINSWITH 'present prompt' OR
+            eventMessage BEGINSWITH 'Prompt shown')) OR
          (process == 'nehelper' AND eventMessage CONTAINS 'prompting for') OR
          (process == 'logger' AND eventMessage CONTAINS '$1')" 2>&1 |
         sed "1,/$1/d" >"$2"
@@ -80,6 +82,13 @@ causes_logged() { # MARK FILE
             print "keychain ", name($1), "\n";
         } elsif (/Local network preference not yet set, prompting for .* \((.*)\)/) {
             print "local-network $1\n";
+        # Gatekeeper logs the type and then the app, in two lines of one thread. At
+        # the first start of an app it knows both IDs, but later perhaps neither.
+        } elsif (/syspolicyd\[(\d+:\w+)\].* present prompt: .*type=(\w+)/) {
+            $type{$1} = $2;
+        } elsif (/syspolicyd\[(\d+:\w+)\].* Prompt shown .*\(id: (.*?)\), \(bundle_id: (.*?)\)/) {
+            print "gatekeeper-", $type{$1} // "unknown", " ",
+                (grep({ $_ ne "(null)" } $3, $2), "unknown")[0], "\n";
         # The rights follow on lines of their own. Most requests need no prompt,
         # so one counts only when the step that asks for a password starts.
         } elsif (/ Process (.*) \(PID \d+\) evaluates .*\(engine (\d+),/) {

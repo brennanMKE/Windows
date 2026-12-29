@@ -52,16 +52,22 @@ struct Prompt {
     }
 
     var refusal: AXUIElement? {
-        let titles = ["don't allow", "deny", "cancel", "not now"]
+        // "Done" is Gatekeeper's, next to "Move to Trash". It leaves the app
+        // where it is, unopened.
+        let titles = ["don't allow", "deny", "cancel", "not now", "done"]
         return buttons.first {
             titles.contains($0.title.lowercased().replacingOccurrences(of: "\u{2019}", with: "'"))
         }?.element
     }
 }
 
-// The programs that draw them. The second one is for Accessibility only, and the
-// third for passwords: keychain items and administrator rights.
-let owners = ["com.apple.UserNotificationCenter", "com.apple.accessibility.universalAccessAuthWarn", "com.apple.SecurityAgent"]
+// The programs that draw them. The second one is for Accessibility only, the
+// third for passwords (keychain items and administrator rights), and the last
+// one for Gatekeeper.
+let owners = [
+    "com.apple.UserNotificationCenter", "com.apple.accessibility.universalAccessAuthWarn",
+    "com.apple.SecurityAgent", "com.apple.coreservices.uiagent",
+]
 let prompts = owners
     .flatMap(NSRunningApplication.runningApplications(withBundleIdentifier:))
     .flatMap { app -> [AXUIElement] in
