@@ -142,7 +142,7 @@ It is `p-` and the first 12 hexadecimal digits of the SHA-256 of this text, with
 
 ## Locked screen
 
-On macOS 26, prompts stay in the window list when the screen locks or the display is turned off, and new ones are seen, named and cleared as usual. So a lock alone writes no line. Other versions may hide them, and macOS 27 was not tested. That is why:
+On macOS 26, prompts stay in the window list when the screen locks or the display is turned off, and new ones are seen, named and cleared as usual. So a lock alone writes no line. Other versions may hide them. On macOS 27.0, only `check` was run, once and without a prompt. That is why:
 
 - A prompt that leaves the list because of the lock becomes `updated` with `"state":"unknown","reason":"screen-locked"`, and not `cleared`. [prompt-kinds.md](prompt-kinds.md#what-promptkit-concludes) has the exact rule.
 - A `ready` that is written while the screen is locked has `"complete":false,"reason":"screen-locked"`.

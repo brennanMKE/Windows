@@ -192,7 +192,7 @@ So PromptKit reads only while a window is up that it cannot name yet: 30 seconds
 
 ### What PromptKit concludes
 
-On macOS 26.6.2, every kind that can be raised in the VM was seen, named and seen to end behind the lock. So **no kind is known that cannot be checked there**. Other Macs were once seen with a list that held nothing but the lock, and macOS 27 is not tested. So a prompt that is missing from a list proves less while the screen is locked:
+On macOS 26.6.2, every kind that can be raised in the VM was seen, named and seen to end behind the lock. So **no kind is known that cannot be checked there**. Other Macs were once seen with a list that held nothing but the lock. On macOS 27.0, one look at one locked Mac found ordinary windows and the desktop still in the list, but no prompt was up then, so it is not known what becomes of one. So a prompt that is missing from a list proves less while the screen is locked:
 
 | A known prompt is no longer in the list, and | Then it is |
 |---|---|
