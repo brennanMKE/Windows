@@ -34,6 +34,11 @@ new_windows() {
         | "\(.bundleID) window, layer \(.layer)"'
 }
 
+# Seconds since the guest started. Not the time of day, which can jump after a
+# restart. Each call is a process of its own, so the clock must also count from
+# the same point for all of them, as this one does.
+now() { perl -MTime::HiRes=clock_gettime,CLOCK_MONOTONIC_RAW -e 'printf "%.3f", clock_gettime(CLOCK_MONOTONIC_RAW)'; }
+
 # wait_for SECONDS COMMAND... until it succeeds.
 wait_for() {
     local tries=$(($1 * 5))
@@ -106,14 +111,14 @@ run() {
 
     # Ask the detector until it says what is expected or time runs out. If no
     # prompt is expected, any report of one ends the wait.
-    start_time=$(perl -MTime::HiRes=time -e 'print time')
+    start_time=$(now)
     while :; do
         if ! /bin/bash -c "$detector" >"$dir/detector.json" 2>"$dir/detector.log" </dev/null ||
             ! jq -e '.prompts | type == "array"' "$dir/detector.json" >/dev/null 2>&1; then
             verdict=FAIL reason="nothing: the detector failed"
             break
         fi
-        seconds=$(perl -MTime::HiRes=time -e 'printf "%.1f", time - $ARGV[0]' "$start_time")
+        seconds=$(perl -e 'printf "%.1f", $ARGV[0] - $ARGV[1]' "$(now)" "$start_time")
         verdict=$(jq -r --slurpfile want "$scenario" '
             $want[0] as $want | (.checks // ["kind", "program"]) as $checks
             | if $want.kind == "none" then (if .prompts == [] then "none so far" else "FAIL" end)
