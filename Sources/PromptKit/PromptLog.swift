@@ -7,6 +7,9 @@ struct PromptRequest: Equatable, Sendable {
     var owner: PromptOwner
     var kind: PromptKind
     var permission: String?
+    /// The user of the session that it is in, as the log tells it. That is not always the
+    /// account of the program: one that runs as root asks in the session it was started in.
+    var user: uid_t?
     /// When macOS was about to show it. Its window comes up after that.
     var shown: Date
     /// The same by the clock that nobody can set back, if known.
@@ -14,6 +17,8 @@ struct PromptRequest: Equatable, Sendable {
     /// The process that waits for the answer. Without it nothing waits any more. Nil if
     /// the prompt outlasts it, as for Accessibility.
     var keeper: LoggedProcess?
+    /// The program of macOS that started the app, if `accessing` was taken from its line.
+    var launcher: LoggedProcess?
     var accessing: LoggedProcess?
     var requesting: LoggedProcess?
     var responsible: LoggedProcess?
@@ -51,16 +56,18 @@ struct PromptLog {
         let result = /AUTHREQ_RESULT: msgID=([\d.]+),/
         let indirectRequest = /REQUEST: .*sender_pid=(\d+),.* function=TCCAccessRequestIndirect, msgID=([\d.]+)/
         let indirectReply = /REPLY: .*function=TCCAccessRequestIndirect, msgID=([\d.]+)/
-        let process = /identifier=(.*?), pid=(\d+), auid=\d+, euid=\d+, (?:responsible_path=.*?, )?binary_path=(.*?)\}(?:,|$)/
+        let process = /identifier=(.*?), pid=(\d+), auid=(\d+), euid=\d+, (?:responsible_path=.*?, )?binary_path=(.*?)\}(?:,|$)/
         let keychainPrompt = /displaying keychain prompt for (.*?)\((\d+)\)(?:;|$)/
+        let keychainSession = /Retrieved UID (\d+) for this session/
         let keychainAnswer = /user (?:approved|did not approve) 'allow' for .*?\((\d+)\)(?:[:,]|$)/
         let evaluation = /Process (.*) \(PID (\d+)\) evaluates .*\(engine (\d+),/
         let right = /\n\s+"?([\w.-]+)"?,?/
         let mechanism = /engine (\d+): running mechanism (\S+)/
+        let sessionOwner = /Validating session owner .* \((\d+)\) for .*\(engine (\d+)\)$/
         let engineEnd = /\(engine (\d+)\)$/
         let localNetwork = /Local network preference not yet set, prompting for (.*) \(([\w.-]+)\)/
         let launch = /LAUNCH: Successful launched \S+ pid=(\d+) (\S+) \(quarantined\)/
-        let gatekeeperType = /present prompt: .*type=(\w+), op\.ident=([\w-]+),/
+        let gatekeeperType = /present prompt: (?:uid=(\d+), )?.*type=(\w+), op\.ident=([\w-]+),/
         let gatekeeperShown = /Prompt shown .*, \(id: (.*?)\), \(bundle_id: (\(null\)|.*?)\)/
         let gatekeeperAnswer = /handle prompt response=.*, op\.ident=([\w-]+),/
         let gatekeeperEnd = /Terminating process due to Gatekeeper rejection: (\d+),/
@@ -70,11 +77,13 @@ struct PromptLog {
 
     private struct Attribution {
         var accessing, requesting, responsible: LoggedProcess?
+        /// Of the one that asks. The responsible one can be in another session.
+        var user: uid_t?
     }
 
     private struct Launch {
         var date: Date
-        var process: LoggedProcess
+        var process, launcher: LoggedProcess
     }
 
     /// Open requests in the order in which they came up.
@@ -92,7 +101,11 @@ struct PromptLog {
     private var chains: [String: Attribution] = [:]
     /// Rights and client by authd's engine.
     private var engines: [String: (client: LoggedProcess, right: String?)] = [:]
-    private var gatekeeperTypes: [String: (type: String, id: String)] = [:]
+    /// The user of the session, by authd's engine.
+    private var sessionOwners: [String: uid_t] = [:]
+    /// The keychain request that a thread of securityd works on.
+    private var keychainThreads: [UInt64: String] = [:]
+    private var gatekeeperTypes: [String: (type: String, id: String, user: uid_t?)] = [:]
     private var launches: [Launch] = []
 
     private mutating func read(_ entry: LogEntry) {
@@ -156,11 +169,11 @@ struct PromptLog {
         } else if let match = message.prefixMatch(of: patterns.prompting) {
             let key = key(match.1), service = String(match.2)
             let attribution = attributions[key] ?? requests.first { $0.key == key }.map {
-                Attribution(accessing: $0.accessing, requesting: $0.requesting, responsible: $0.responsible)
+                Attribution(accessing: $0.accessing, requesting: $0.requesting, responsible: $0.responsible, user: $0.user)
             }
             add(PromptRequest(
                 key: key, owner: .userNotificationCenter, kind: Self.kind(service: service), permission: service,
-                shown: entry.date, shownUptime: entry.uptime, keeper: Self.keeper(entry),
+                user: attribution?.user, shown: entry.date, shownUptime: entry.uptime, keeper: Self.keeper(entry),
                 // tccd names no accessing process if the requesting one asks for itself.
                 accessing: attribution?.accessing ?? attribution?.requesting,
                 requesting: attribution?.requesting,
@@ -204,7 +217,7 @@ struct PromptLog {
                 ?? (names.count == 2 ? LoggedProcess(name: names[1]) : nil)
             add(PromptRequest(
                 key: threads[thread] ?? "tcc-\(thread)", owner: .userNotificationCenter, kind: .automation,
-                permission: "kTCCServiceAppleEvents", shown: entry.date, shownUptime: entry.uptime, keeper: Self.keeper(entry),
+                permission: "kTCCServiceAppleEvents", user: chain?.user, shown: entry.date, shownUptime: entry.uptime, keeper: Self.keeper(entry),
                 accessing: chain?.accessing, requesting: chain?.requesting, responsible: responsible,
                 isComplete: chain != nil))
         }
@@ -235,6 +248,7 @@ struct PromptLog {
             guard count <= 1 else { return nil }
             result[keyPath: path] = process(after: role, in: message)
         }
+        result.user = user(after: "accessing=", in: message) ?? user(after: "requesting=", in: message)
         // tccd leaves the role out if the asking process is responsible for itself. The
         // samples bear that out: AUTHREQ_PROMPTING then always names that process.
         if !message.contains("responsible={") { result.responsible = result.accessing ?? result.requesting }
@@ -242,9 +256,19 @@ struct PromptLog {
     }
 
     private func process(after role: String, in message: String) -> LoggedProcess? {
+        guard let match = match(after: role, in: message) else { return nil }
+        return LoggedProcess(pid: Int32(match.2), identifier: String(match.1), path: String(match.4))
+    }
+
+    /// The user who logged in to the session of that process. It stays the same if the
+    /// process runs as root.
+    private func user(after role: String, in message: String) -> uid_t? {
+        match(after: role, in: message).flatMap { uid_t($0.3) }
+    }
+
+    private func match(after role: String, in message: String) -> (Substring, Substring, Substring, Substring, Substring)? {
         guard let start = message.range(of: role + "{TCCDProcess: ") else { return nil }
-        guard let match = message[start.upperBound...].prefixMatch(of: patterns.process) else { return nil }
-        return LoggedProcess(pid: Int32(match.2), identifier: String(match.1), path: String(match.3))
+        return message[start.upperBound...].prefixMatch(of: patterns.process)?.output
     }
 
     // MARK: - Accessibility
@@ -256,7 +280,7 @@ struct PromptLog {
         let check = askers[entry.pid]
         add(PromptRequest(
             key: Self.key("accessibility-\(entry.pid)", entry.date), owner: .accessibilityWarning, kind: .accessibility,
-            permission: "kTCCServiceAccessibility", shown: entry.date, shownUptime: entry.uptime, keeper: nil,
+            permission: "kTCCServiceAccessibility", user: check?.user, shown: entry.date, shownUptime: entry.uptime, keeper: nil,
             accessing: check?.accessing ?? check?.requesting ?? LoggedProcess(pid: entry.pid, path: entry.path),
             requesting: check?.requesting, responsible: check?.responsible, isComplete: check != nil))
     }
@@ -268,10 +292,17 @@ struct PromptLog {
         if let match = entry.message.prefixMatch(of: patterns.keychainPrompt) {
             // There are two such lines for one prompt.
             guard !isRepeated("keychain-\(match.2)", entry.date) else { return }
+            let key = Self.key("keychain-\(match.2)", entry.date)
+            keychainThreads[entry.thread] = key
             add(PromptRequest(
-                key: Self.key("keychain-\(match.2)", entry.date), owner: .securityAgent, kind: .keychain,
+                key: key, owner: .securityAgent, kind: .keychain,
                 shown: entry.date, shownUptime: entry.uptime, keeper: Self.keeper(entry),
                 accessing: LoggedProcess(pid: Int32(match.2), path: String(match.1))))
+        } else if let match = entry.message.wholeMatch(of: patterns.keychainSession) {
+            // It comes just after the other line, and also for prompts of other kinds.
+            guard let key = keychainThreads.removeValue(forKey: entry.thread),
+                  let index = requests.firstIndex(where: { $0.key == key }) else { return }
+            requests[index].user = uid_t(match.1)
         } else if let match = entry.message.firstMatch(of: patterns.keychainAnswer) {
             requests.removeAll { $0.key.hasPrefix("keychain-\(match.1)-") }
         }
@@ -291,9 +322,10 @@ struct PromptLog {
             guard match.2 == "builtin:authenticate" else { return end(key) }
             add(PromptRequest(
                 key: key, owner: .securityAgent, kind: .password, permission: engines[key]?.right,
-                shown: entry.date, shownUptime: entry.uptime, keeper: Self.keeper(entry), accessing: engines[key]?.client,
+                user: sessionOwners[key], shown: entry.date, shownUptime: entry.uptime, keeper: Self.keeper(entry), accessing: engines[key]?.client,
                 isComplete: engines[key] != nil))
         } else if let match = message.firstMatch(of: patterns.engineEnd) {
+            if let owner = message.prefixMatch(of: patterns.sessionOwner) { sessionOwners[key(owner.2)] = uid_t(owner.1) }
             end(key(match.1))
         }
     }
@@ -325,17 +357,18 @@ struct PromptLog {
         let thread = "\(entry.pid):\(entry.thread)"
         if entry.process == "CoreServicesUIAgent" {
             if let match = message.prefixMatch(of: patterns.launch) {
-                launches.append(Launch(date: entry.date, process: LoggedProcess(pid: Int32(match.1), identifier: String(match.2))))
+                launches.append(Launch(date: entry.date, process: LoggedProcess(pid: Int32(match.1), identifier: String(match.2)),
+                                       launcher: Self.keeper(entry)))
             }
         } else if let match = message.prefixMatch(of: patterns.gatekeeperType) {
-            gatekeeperTypes[thread] = (String(match.1), String(match.2))
+            gatekeeperTypes[thread] = (String(match.2), String(match.3), match.1.flatMap { uid_t($0) })
         } else if let match = message.prefixMatch(of: patterns.gatekeeperShown) {
             let type = gatekeeperTypes.removeValue(forKey: thread)
             // From the second start on, one or both can be missing.
             let identifier = [match.2, match.1].first { $0 != "(null)" }.map(String.init)
             add(PromptRequest(
                 key: "gatekeeper-\(type?.id ?? thread)", owner: .coreServicesUIAgent, kind: .gatekeeper,
-                permission: type?.type, shown: entry.date, shownUptime: entry.uptime, keeper: Self.keeper(entry),
+                permission: type?.type, user: type?.user, shown: entry.date, shownUptime: entry.uptime, keeper: Self.keeper(entry),
                 accessing: identifier.map { LoggedProcess(identifier: $0) }, isComplete: type != nil))
         } else if let match = message.prefixMatch(of: patterns.gatekeeperAnswer) {
             end("gatekeeper-\(match.1)")
@@ -351,6 +384,6 @@ struct PromptLog {
         let fitting = launches.filter {
             $0.date < request.shown + 1 && (identifier == nil || $0.process.identifier == identifier)
         }
-        if fitting.count == 1 { request.accessing = fitting[0].process }
+        if fitting.count == 1 { (request.accessing, request.launcher) = (fitting[0].process, fitting[0].launcher) }
     }
 }

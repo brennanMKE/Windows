@@ -21,7 +21,7 @@ import WindowKit
 
     private func detector() -> PromptDetector {
         let screen = screen, clock = clock
-        return PromptDetector(screen: { screen.view }, log: RecordedLog(), processes: processes,
+        return PromptDetector(screen: { screen.view }, log: RecordedLog(), processes: processes, severalUsers: { _ in false },
                               now: { clock.date }, uptime: { clock.tick() })
     }
 

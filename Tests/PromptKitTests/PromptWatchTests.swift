@@ -25,7 +25,7 @@ import WindowKit
 
         /// As if promptwatch was started again. The reader goes on.
         func restart() {
-            detector = PromptDetector(screen: { [unowned self] in view }, log: log, processes: processes,
+            detector = PromptDetector(screen: { [unowned self] in view }, log: log, processes: processes, severalUsers: { _ in false },
                                       now: { [clock] in clock.date }, uptime: { [clock] in clock.tick() })
             watch = PromptWatch(bootSession: "BOOT")
         }

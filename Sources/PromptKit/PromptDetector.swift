@@ -69,6 +69,7 @@ public struct PromptDetector {
     private let screen: () -> ScreenView?
     private let log: any LogSource
     private let processes: any ProcessSource
+    private let severalUsers: (Date) -> Bool
     private let now: () -> Date
     private let uptime: () -> TimeInterval
 
@@ -86,11 +87,13 @@ public struct PromptDetector {
     /// The arguments other than `log` are for tests.
     public init(screen: @escaping () -> ScreenView? = ScreenView.current,
                 log: any LogSource = SystemLog(), processes: any ProcessSource = SystemProcesses(),
+                severalUsers: @escaping (Date) -> Bool = LoginSessions.wereSeveral,
                 now: @escaping () -> Date = { Date() },
                 uptime: @escaping () -> TimeInterval = { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9 }) {
         self.screen = screen
         self.log = log
         self.processes = processes
+        self.severalUsers = severalUsers
         self.now = now
         self.uptime = uptime
     }
@@ -245,6 +248,26 @@ public struct PromptDetector {
 
     // MARK: - Which window belongs to which request
 
+    /// The log has the requests of every session, but the window list only the windows of one.
+    private enum Session { case same, other, unknown }
+
+    private func session(of request: PromptRequest, for window: Window) -> Session {
+        // The programs of macOS that show prompts run as the user of their session. So does
+        // the tccd that keeps most privacy requests.
+        func user(_ pid: Int32?) -> uid_t? {
+            pid.flatMap { processes.process($0)?.user }.flatMap { LoginSessions.isPerson($0) ? $0 : nil }
+        }
+        var signs = Set([request.user.flatMap { LoginSessions.isPerson($0) ? $0 : nil }, user(request.keeper?.pid)])
+        signs.remove(nil)
+        // The launch is a line of its own, so it must be of the same user.
+        if let launcher = request.launcher { signs.insert(user(launcher.pid)) }
+        guard let owner = user(window.pid), signs.count == 1, let sign = signs.first, let sign else {
+            // With one user there is no other session that it can be of.
+            return severalUsers(request.shown) ? .unknown : .same
+        }
+        return sign == owner ? .same : .other
+    }
+
     private mutating func match(_ requests: [PromptRequest], with windows: Set<Window>) {
         // More details for those that have been matched before.
         for (window, state) in states where state.key != nil && !state.isComplete {
@@ -256,21 +279,27 @@ public struct PromptDetector {
             let free = states.filter { $0.value.owner == owner && $0.value.key == nil && windows.contains($0.key) }
                 .sorted { $0.key.id < $1.key.id }
             // A window that was up before the request, or came long after it, is not its window.
-            func fits(_ state: State, _ request: PromptRequest) -> Bool {
-                state.firstSeen.seconds(until: request) <= 0
+            func fits(_ window: Window, _ state: State, _ request: PromptRequest) -> Bool {
+                session(of: request, for: window) != .other
+                    && state.firstSeen.seconds(until: request) <= 0
                     && (state.absent.map { $0.seconds(until: request) >= -Self.slowestWindow } ?? true)
             }
-            let candidates = open.filter { request in free.contains { fits($0.value, request) } }
-            let fitting = free.filter { window in candidates.contains { fits(window.value, $0) } }
+            let candidates = open.filter { request in free.contains { fits($0.key, $0.value, request) } }
+            let fitting = free.filter { window in candidates.contains { fits(window.key, window.value, $0) } }
+            // One that may be of another session makes it unknown how many there are for these
+            // windows. Then no name is better than one that can be wrong.
+            if candidates.contains(where: { request in
+                fitting.contains { session(of: request, for: $0.key) == .unknown }
+            }) { continue }
             if candidates.count == fitting.count {
                 // Both are in the order in which they came up.
-                for (window, request) in zip(fitting, candidates) where fits(window.value, request) {
+                for (window, request) in zip(fitting, candidates) where fits(window.key, window.value, request) {
                     assign(request, to: window.key)
                 }
             } else if candidates.count > fitting.count {
                 // Each window has one of the requests, so what they agree on is true of it.
                 for window in fitting {
-                    states[window.key]!.prompt.adopt(commonIn: candidates.filter { fits(window.value, $0) }, in: processes)
+                    states[window.key]!.prompt.adopt(commonIn: candidates.filter { fits(window.key, window.value, $0) }, in: processes)
                 }
             }
         }

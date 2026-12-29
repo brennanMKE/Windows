@@ -8,12 +8,15 @@ public struct RunningProcess: Equatable, Sendable {
     /// In microseconds since 1970. With the PID it names one process for good.
     public var start: Int64
     public var path: String?
+    /// The account that it runs as, if known.
+    public var user: uid_t?
 
-    public init(pid: Int32, parent: Int32, start: Int64, path: String?) {
+    public init(pid: Int32, parent: Int32, start: Int64, path: String?, user: uid_t? = nil) {
         self.pid = pid
         self.parent = parent
         self.start = start
         self.path = path
+        self.user = user
     }
 }
 
@@ -39,7 +42,8 @@ public struct SystemProcesses: ProcessSource {
         return RunningProcess(
             pid: pid, parent: info.kp_eproc.e_ppid,
             start: Int64(start.tv_sec) * 1_000_000 + Int64(start.tv_usec),
-            path: length > 0 ? String(decoding: path.prefix(Int(length)).map(UInt8.init(bitPattern:)), as: UTF8.self) : nil)
+            path: length > 0 ? String(decoding: path.prefix(Int(length)).map(UInt8.init(bitPattern:)), as: UTF8.self) : nil,
+            user: info.kp_eproc.e_ucred.cr_uid)
     }
 }
 

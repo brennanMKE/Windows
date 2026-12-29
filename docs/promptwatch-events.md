@@ -167,6 +167,7 @@ With fast user switching, several users are logged in and the screen shows one o
 - **In a session behind, macOS answers privacy requests itself,** with a refusal. That was tried for the camera, contacts and the Desktop folder. One that was open gets a `cleared` at the switch. Passwords, keychain items and Accessibility wait on, and are `visible`, although nobody can see them until the session is back.
 - **`complete` is about one session.** Without `"complete":false`, no prompt is missing of the session on the screen. A prompt that waits in a session behind it is not reported, and nothing says so. To cover each user, run it once for each.
 - A user's session behind the login window counts as behind, not as `login-window`.
+- **While two or more users are logged in, a prompt has names only if the log tells that the request is of its session.** It does so for all kinds but Local Network, which then stays `privacy` with `possible`, for as long as it is up.
 
 ## A program for each event
 

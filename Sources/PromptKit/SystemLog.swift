@@ -68,6 +68,7 @@ public struct SystemLog: LogSource {
         eventMessage BEGINSWITH "Prompting for access to indirect object" OR \
         eventMessage CONTAINS "function=TCCAccessRequestIndirect, msgID=")) OR \
         (process == "securityd" AND (eventMessage BEGINSWITH "displaying keychain prompt for" OR \
+        eventMessage BEGINSWITH "Retrieved UID " OR \
         eventMessage CONTAINS "user approved 'allow' for" OR eventMessage CONTAINS "user did not approve 'allow' for")) OR \
         (process == "authd" AND (eventMessage CONTAINS " evaluates " OR \
         eventMessage CONTAINS "running mechanism builtin:authenticate" OR eventMessage CONTAINS "(engine ")) OR \

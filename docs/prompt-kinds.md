@@ -256,7 +256,29 @@ So nobody sees the windows of two sessions, and a daemon has to be started anew 
 
 - macOS remembers such a refusal, although nobody pressed a button. The app is not asked about again.
 - The password prompt was back on the screen, with the same window ID, when its session was in front again.
-- The log has the requests of all sessions. If two sessions ask for the same kind of thing at the same time, a prompt can get the name of the other session's program. See [0037](../issues/0037.md).
+- The log has the requests of all sessions. The next section has how PromptKit tells them apart.
+
+### Whose request it is
+
+Tested on 2026-12-29 with macOS 26.6.2, by hand in a VM with two users logged in, each asking at the same time. The windows of a prompt belong to a program of macOS that runs as the user of its session. So a request is of that session if the log names the same user:
+
+| Kind | What names the user of the session | Tried with |
+|---|---|---|
+| Administrator password | `authd`: `Validating session owner anna (502) for system.privilege.admin (engine N)` (Info), before the prompt. It was there for all eight rights tried that led to a prompt | programs of both users, one of root in the other user's session, one that runs as the other user |
+| Keychain item | `securityd`: `Retrieved UID 502 for this session`, by the same thread, just after `displaying keychain prompt` | programs of both users, one of root in the other user's session |
+| Camera, Contacts, folders and the like | the account of the `tccd` that logs the request, as each user has one. Also `auid=` of the asking process | the user in front: behind, macOS refuses these itself |
+| Automation | the account of its `tccd` | the user in front |
+| Accessibility | `auid=` of the asking process in the check just before it. The system's `tccd` logs that, as root | programs of both users, one that had ended, one of root |
+| Gatekeeper | `syspolicyd`: `present prompt: uid=502` (Info) | the user in front |
+| Local Network | **nothing.** `nehelper` logs the app's name and bundle ID only | the user in front |
+
+- **The account of the asking program is no good sign.** `sudo` in a session runs as root, and `sudo -u` as somebody else, yet the prompt is in the session where they were started. `auid` stays that of the session: such a program has `auid=502, euid=0`. All of these signs stay in the log when the program has ended.
+- The audit session ID would be as good, but only root may ask for it (`auditon` fails with `EPERM`).
+- `responsible=` can be a program of another session, so its `auid` does not count.
+- A daemon outside of every session gets no password prompt: `Fatal: interaction not allowed (session has no ui access)`.
+- PromptKit gives a prompt nothing of a request that is known to be another user's. If the request has no sign, or the signs differ, it is used only if nobody else was logged in when it was made. The login records (`getutxent`) tell that. The record of a login that has ended has no name any more, but still its time, and an ID that begins with `/` for the screen.
+- So with two users logged in, a Local Network prompt is only `privacy` and `possible`. While such a request may be the one of a window, the other prompts of `UserNotificationCenter` that came up at the same time get no name either.
+- macOS keeps Info lines for only some minutes. The one of Gatekeeper was gone within eight. With two users, a `promptwatch` that is started later than that names nobody for such a prompt.
 
 ## Dismissal and reset
 

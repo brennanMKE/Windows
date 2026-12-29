@@ -7,13 +7,17 @@ import WindowKit
 /// The detector on what macOS really showed and logged.
 @Suite struct PromptSampleDetectorTests {
     /// A detector that sees one state of a sample, right after its last log line.
-    private func check(_ sample: PromptSample, _ file: String, _ logs: [String], withInfo: Bool = true) throws -> [Prompt] {
+    private func check(_ sample: PromptSample, _ file: String, _ logs: [String], withInfo: Bool = true,
+                       windowUser: uid_t? = nil, severalUsers: Bool = false) throws -> [Prompt] {
         let entries = try logs.flatMap { try sample.entries($0, withInfo: withInfo) }
         let now = (entries.last?.date ?? .now) + 1
         let windows = try sample.windows(file)
-        let clock = Clock(now)
+        let clock = Clock(now), processes = try sample.processes()
+        for window in windows {
+            processes.processes[window.pid] = RunningProcess(pid: window.pid, parent: 1, start: 1, path: nil, user: windowUser)
+        }
         var detector = PromptDetector(
-            screen: { ScreenView(windows: windows) }, log: RecordedLog(entries), processes: try sample.processes(),
+            screen: { ScreenView(windows: windows) }, log: RecordedLog(entries), processes: processes, severalUsers: { _ in severalUsers },
             now: { clock.date }, uptime: { clock.tick() })
         return try detector.check()
     }
@@ -53,6 +57,24 @@ import WindowKit
         }
     }
 
+    /// The samples have one user, with ID 501. Lines that tell the user do so in all of them.
+    @Test(arguments: PromptSample.all.filter { !$0.facts.prompts.isEmpty && !$0.name.hasSuffix("reminder") })
+    func withSeveralUsersOnlyAKnownSessionGivesAName(_ sample: PromptSample) throws {
+        let alone = try check(sample, "windows.json", ["raised.log"])
+        #expect(try check(sample, "windows.json", ["raised.log"], windowUser: 501) == alone)
+        let own = try check(sample, "windows.json", ["raised.log"], windowUser: 501, severalUsers: true)
+        // These samples are from before that line was read, and nothing tells it for Local Network.
+        let withoutSign: Set<PromptKind> = [.keychain, .password, .localNetwork]
+        if withoutSign.isDisjoint(with: alone.map(\.kind)) {
+            #expect(own == alone)
+        } else {
+            #expect(own.filter { withoutSign.contains($0.kind) }.allSatisfy { $0.accessing == nil && $0.responsible == nil })
+        }
+        let other = try check(sample, "windows.json", ["raised.log"], windowUser: 502, severalUsers: true)
+        #expect(other.count == alone.count)
+        #expect(other.allSatisfy { $0.accessing == nil && $0.responsible == nil })
+    }
+
     /// Those that follow when the first is gone. The log then also has its end.
     @Test(arguments: PromptSample.all.filter { !$0.facts.promptsAfter.isEmpty })
     func theNextPromptIsNamed(_ sample: PromptSample) throws {
@@ -73,7 +95,7 @@ import WindowKit
     @Test(arguments: PromptSample.all)
     func withoutALogEveryPromptIsStillThere(_ sample: PromptSample) throws {
         let windows = try sample.windows()
-        var detector = PromptDetector(screen: { ScreenView(windows: windows) }, log: RecordedLog(), processes: ProcessTable())
+        var detector = PromptDetector(screen: { ScreenView(windows: windows) }, log: RecordedLog(), processes: ProcessTable(), severalUsers: { _ in false })
         #expect(try detector.check(limit: 0) == Prompt.prompts(in: windows))
     }
 
