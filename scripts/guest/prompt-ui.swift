@@ -59,8 +59,9 @@ struct Prompt {
     }
 }
 
-// The programs that draw them. The second one is for Accessibility only.
-let owners = ["com.apple.UserNotificationCenter", "com.apple.accessibility.universalAccessAuthWarn"]
+// The programs that draw them. The second one is for Accessibility only, and the
+// third for passwords: keychain items and administrator rights.
+let owners = ["com.apple.UserNotificationCenter", "com.apple.accessibility.universalAccessAuthWarn", "com.apple.SecurityAgent"]
 let prompts = owners
     .flatMap(NSRunningApplication.runningApplications(withBundleIdentifier:))
     .flatMap { app -> [AXUIElement] in

@@ -54,19 +54,39 @@ no_reminder() { ! reminder_is_up; }
 no_safari() { ! pgrep -xq Safari; }
 ended() { ! kill -0 "$1" 2>/dev/null; }
 
-# Save what tccd logged since the log line MARK, and list the prompts it raised,
-# as one "SERVICE CLIENT" line each. A mark, because the guest's clock can jump
-# back many seconds soon after a restart, and a start time then finds the lines
-# of earlier scenarios too, or misses its own.
-prompts_logged() { # MARK FILE
+# Save what macOS logged about prompts since the log line MARK, and list the
+# causes, as one "CAUSE CLIENT" line each. A mark, because the guest's clock can
+# jump back many seconds soon after a restart, and a start time then finds the
+# lines of earlier scenarios too, or misses its own.
+causes_logged() { # MARK FILE
     log show --last boot --info --debug --style compact --predicate \
         "(process == 'tccd' AND (eventMessage CONTAINS 'AUTHREQ' OR
             eventMessage CONTAINS 'Prompting for access to indirect object')) OR
+         (process == 'securityd' AND eventMessage BEGINSWITH 'displaying keychain prompt') OR
+         (process == 'authd' AND (eventMessage CONTAINS ' evaluates ' OR
+            eventMessage CONTAINS 'running mechanism builtin:authenticate')) OR
          (process == 'logger' AND eventMessage CONTAINS '$1')" 2>&1 |
         sed "1,/$1/d" >"$2"
-    # Automation has a line of its own, with the app's name instead of its ID.
-    sed -nE -e 's/.*AUTHREQ_PROMPTING: .*service=([A-Za-z]+), subject=Sub:\{([^}]*)\}.*/\1 \2/p' \
-        -e 's/.*Prompting for access to indirect object .* by (.*)/kTCCServiceAppleEvents \1/p' "$2" | sort -u
+    # shellcheck disable=SC2016
+    perl -ne '
+        sub name { my $name = shift; $name =~ s{.*/}{}; $name }
+        if (/AUTHREQ_PROMPTING: .*service=(\w+), subject=Sub:\{([^}]*)\}/) {
+            print "$1 $2\n";
+        # Automation has a line of its own, with the name of the app, not its ID.
+        } elsif (/Prompting for access to indirect object .* by (.*)/) {
+            print "kTCCServiceAppleEvents $1\n";
+        } elsif (/displaying keychain prompt for (.*?)\(\d+\)/) {
+            print "keychain ", name($1), "\n";
+        # The rights follow on lines of their own. Most requests need no prompt,
+        # so one counts only when the step that asks for a password starts.
+        } elsif (/ Process (.*) \(PID \d+\) evaluates .*\(engine (\d+),/) {
+            ($client, $engine) = (name($1), $2);
+            $requests{$engine} = [];
+        } elsif (defined $engine && /^\s+"?([\w.-]+)"?,?$/) {
+            push @{$requests{$engine}}, "$1 $client\n";
+        } elsif (/engine (\d+): running mechanism builtin:authenticate \(/) {
+            print @{$requests{$1} // []};
+        }' "$2" | sort -u
 }
 
 prepare() {
@@ -93,7 +113,7 @@ run() {
     local dir=$1 detector=$2 scenario=$1/scenario.json
     local trigger limit service cause words mark start_time job state code logged verdict='' reason='' seconds='' clean=true
     field() { jq -r --arg key "$1" '.[$key] // ""' "$scenario"; }
-    trigger=$(field trigger) limit=$(field within) service=$(field reset) cause=$(field tcc) words=$(field text)
+    trigger=$(field trigger) limit=$(field within) service=$(field reset) cause=$(field cause) words=$(field text)
 
     if ! no_new_windows; then
         echo "The screen was not clear before the scenario: $(new_windows)" >&2
@@ -156,14 +176,14 @@ run() {
     prompt-ui read >"$dir/prompt.json" 2>"$dir/prompt-ui.log"
     screencapture -x "$dir/screen.png" 2>"$dir/screencapture.log"
     # The detector may not know what the prompt is for, so the prompt itself and
-    # tccd have to confirm it.
-    logged=$(prompts_logged "$mark" "$dir/tccd.log")
+    # macOS's log have to confirm it.
+    logged=$(causes_logged "$mark" "$dir/causes.log")
     if [[ $verdict == PASS ]]; then
         if [[ -n $words ]] && ! jq -e --arg words "$words" \
             'length == 1 and any(.[0].texts[]; contains($words))' "$dir/prompt.json" >/dev/null; then
             verdict=FAIL reason="a prompt, but without the text $words"
         elif [[ -n $cause && $logged != "$cause" ]]; then
-            verdict=FAIL reason="a prompt, but tccd logged ${logged:-no cause} instead of $cause"
+            verdict=FAIL reason="a prompt, but the log says ${logged:-no cause} instead of $cause"
         fi
     fi
 

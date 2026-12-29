@@ -3,6 +3,7 @@ import AppKit
 import Contacts
 import EventKit
 import PromptLabKit
+import Security
 
 /// Makes the real requests. Each needs a `VMPermit`, so none can be reached on
 /// a Mac that is not a virtual machine.
@@ -13,7 +14,7 @@ struct Requests {
     /// The state that macOS reports without asking. Folders have no such call.
     func status(_ kind: PromptKind) -> String? {
         switch kind {
-        case .documents, .desktop, .removableVolumes: nil
+        case .documents, .desktop, .removableVolumes, .keychain, .adminPassword: nil
         case .contacts: name(CNContactStore.authorizationStatus(for: .contacts).rawValue)
         case .calendar: name(EKEventStore.authorizationStatus(for: .event).rawValue)
         case .camera: name(AVCaptureDevice.authorizationStatus(for: .video).rawValue)
@@ -36,6 +37,8 @@ struct Requests {
             await answer(kind) { await AVCaptureDevice.requestAccess(for: .video) }
         case .microphone:
             await answer(kind) { await AVCaptureDevice.requestAccess(for: .audio) }
+        case .keychain: Answer(keychainStatus: readSampleItem())
+        case .adminPassword: Answer(authorizationStatus: becomeAdministrator())
         case .appleEvents:
             Answer(automationStatus: automation(ask: true))
         case .accessibility:
@@ -71,6 +74,34 @@ struct Requests {
     private func automation(ask: Bool) -> OSStatus {
         let target = NSAppleEventDescriptor(bundleIdentifier: "com.apple.finder")
         return AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, ask)
+    }
+
+    /// Asks for the secret of an item that another program made, so PromptLab is
+    /// not on the item's list. The secret is dropped at once.
+    private func readSampleItem() -> OSStatus {
+        let query = [
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrService: PromptKind.sampleKeychainItem,
+            kSecReturnData: true,
+        ] as CFDictionary
+        var secret: CFTypeRef?
+        return SecItemCopyMatching(query, &secret)
+    }
+
+    /// Asks for the right to act as an administrator, and does nothing with it.
+    private func becomeAdministrator() -> OSStatus {
+        var authorization: AuthorizationRef?
+        let created = AuthorizationCreate(nil, nil, [], &authorization)
+        guard created == errAuthorizationSuccess, let authorization else { return created }
+        defer { AuthorizationFree(authorization, [.destroyRights]) }
+        return kAuthorizationRightExecute.withCString { name in
+            var item = AuthorizationItem(name: name, valueLength: 0, value: nil, flags: 0)
+            return withUnsafeMutablePointer(to: &item) { item in
+                var rights = AuthorizationRights(count: 1, items: item)
+                return AuthorizationCopyRights(
+                    authorization, &rights, nil, [.interactionAllowed, .extendRights], nil)
+            }
+        }
     }
 
     /// Contacts, EventKit and AVFoundation number their states alike.

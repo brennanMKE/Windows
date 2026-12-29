@@ -1,0 +1,9 @@
+# An app reads a keychain item that another program made. The refusal is not
+# remembered, so there is nothing to reset.
+trigger: scripts/guest/promptlab.sh keychain
+kind: keychain
+program: PromptLab
+text: PromptLab wants to use your confidential information stored in “co.sstools.PromptLab.sample” in your keychain.
+cause: keychain PromptLab.app
+within: 15
+sip: yes

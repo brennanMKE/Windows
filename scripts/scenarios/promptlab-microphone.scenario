@@ -3,7 +3,7 @@ trigger: scripts/guest/promptlab.sh microphone
 kind: microphone
 program: PromptLab
 text: “PromptLab” would like to access the Microphone.
-tcc: kTCCServiceMicrophone co.sstools.PromptLab
+cause: kTCCServiceMicrophone co.sstools.PromptLab
 within: 15
 sip: yes
 reset: Microphone co.sstools.PromptLab

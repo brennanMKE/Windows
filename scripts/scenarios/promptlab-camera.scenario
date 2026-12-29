@@ -3,7 +3,7 @@ trigger: scripts/guest/promptlab.sh camera
 kind: camera
 program: PromptLab
 text: “PromptLab” would like to access the Camera.
-tcc: kTCCServiceCamera co.sstools.PromptLab
+cause: kTCCServiceCamera co.sstools.PromptLab
 within: 15
 sip: yes
 reset: Camera co.sstools.PromptLab

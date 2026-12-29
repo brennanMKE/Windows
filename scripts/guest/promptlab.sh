@@ -15,14 +15,19 @@ fi
 kind=${1:?which kind?}
 work=$(mktemp -d) || exit 2
 log=$work/promptlab.jsonl
-disk=''
+disk='' keychain=''
 
 finish() {
     local pid
     pid=$(jq -r .pid "$log" 2>/dev/null | head -1)
     [[ -n $pid ]] && kill "$pid" 2>/dev/null
     [[ -n $disk ]] && hdiutil detach -force "$disk" >/dev/null 2>&1
+    if [[ -n $keychain ]]; then
+        # Also takes it off the search list.
+        security delete-keychain "$keychain"
+    fi
     cat "$log"
+    cat "$work/stderr.txt" >&2 2>/dev/null
     rm -rf "$work"
 }
 trap finish EXIT
@@ -40,7 +45,18 @@ if [[ $kind == removable-volumes ]]; then
     arguments+=(--path /Volumes/PromptLabSample)
 fi
 
+if [[ $kind == keychain ]]; then
+    # An item made by `security`, so PromptLab is not on its list of allowed
+    # programs. It is in a keychain of its own, so the login keychain stays as
+    # it is. The password is a dummy, and nothing enters it into the prompt.
+    keychains=()
+    while IFS= read -r line; do keychains+=("$line"); done < <(security list-keychains -d user | xargs -n 1)
+    keychain=$work/sample.keychain-db
+    security create-keychain -p dummy "$keychain" &&
+        security add-generic-password -a sample -s co.sstools.PromptLab.sample -w dummy "$keychain" &&
+        security list-keychains -d user -s "${keychains[@]}" "$keychain" || exit 2
+fi
+
 : >"$log"
 open -n -W --stdout "$log" --stderr "$work/stderr.txt" ~/verify-bin/PromptLab.app --args "${arguments[@]}"
-cat "$work/stderr.txt" >&2 2>/dev/null
 grep -q '"event":"answered"' "$log"

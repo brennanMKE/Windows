@@ -6,7 +6,8 @@
 # so that scenarios do not compare them. A real detector leaves "checks" out.
 
 windows --json | jq 'map(select(.bundleID | IN(
-    "com.apple.UserNotificationCenter", "com.apple.accessibility.universalAccessAuthWarn"))) | {
+    "com.apple.UserNotificationCenter", "com.apple.accessibility.universalAccessAuthWarn",
+    "com.apple.SecurityAgent"))) | {
     detector: "stand-in",
     checks: [],
     prompts: map({ kind: null, program: null, owner: .bundleID, windowID })

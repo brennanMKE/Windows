@@ -3,7 +3,7 @@ trigger: scripts/guest/promptlab.sh documents
 kind: folder-access
 program: PromptLab
 text: “PromptLab” would like to access files in your Documents folder.
-tcc: kTCCServiceSystemPolicyDocumentsFolder co.sstools.PromptLab
+cause: kTCCServiceSystemPolicyDocumentsFolder co.sstools.PromptLab
 within: 15
 sip: yes
 reset: SystemPolicyDocumentsFolder co.sstools.PromptLab

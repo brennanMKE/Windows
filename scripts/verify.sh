@@ -20,11 +20,14 @@
 #   within       time limit in seconds. With `none`, how long to keep looking.
 #   sip          yes or no: whether it runs with System Integrity Protection on
 #   text         optional: words that the prompt on the screen must contain
-#   tcc          optional: SERVICE CLIENT that tccd must log as the one cause of
-#                the prompt, such as `kTCCServiceCamera co.sstools.PromptLab`.
-#                Like `text`, it is checked whatever the detector says, and does
-#                not go with `kind: none`. For automation, CLIENT is the app's
-#                name. For Accessibility, tccd logs no cause.
+#   cause        optional: CAUSE CLIENT that macOS must log as the one cause of
+#                the prompt. Like `text`, it is checked whatever the detector
+#                says, and does not go with `kind: none`. For Accessibility,
+#                macOS logs no cause. For the others:
+#                  kTCCServiceCamera co.sstools.PromptLab   or another service
+#                  kTCCServiceAppleEvents PromptLab         the app's name
+#                  keychain PromptLab.app                   a file's name
+#                  system.privilege.admin PromptLab.app     or another right
 #   reset        optional: SERVICE [BUNDLE_ID] for the `tccutil reset` that
 #                forgets the answer. Accessibility, ScreenCapture and the like
 #                need the bundle ID, because the scripts use those grants.
@@ -140,12 +143,12 @@ for name in ${names[@]+"${names[@]}"}; do
         [inputs | select(test("^\\s*(#|$)") | not)
             | capture("^(?<key>[a-z-]+):\\s*(?<value>.*\\S)\\s*$") // error("cannot read: \(.)")]
         | from_entries
-        | (keys - ["trigger", "kind", "program", "text", "tcc", "within", "sip", "reset", "fresh-clone"]) as $unknown
+        | (keys - ["trigger", "kind", "program", "text", "cause", "within", "sip", "reset", "fresh-clone"]) as $unknown
         | if $unknown != [] then error("unknown: \($unknown | join(", "))")
           elif (.trigger and .kind) | not then error("trigger and kind are required")
           elif (.kind == "none") == has("program") then error("program goes with a kind other than none")
-          elif .kind == "none" and (has("text") or has("tcc")) then error("text and tcc go with a kind other than none")
-          elif (.tcc // "kTCCServiceX x" | test("^kTCCService[A-Za-z]+ [^ ]+$")) | not then error("tcc must be a service and a client")
+          elif .kind == "none" and (has("text") or has("cause")) then error("text and cause go with a kind other than none")
+          elif (.cause // "x x" | test("^[A-Za-z.-]+ [^ ]+$")) | not then error("cause must be a cause and a client")
           elif (.reset // "None" | test("^[A-Za-z]+( [A-Za-z0-9.-]+)?$")) | not then error("reset must be a service and optionally a bundle ID")
           elif (.reset // "" | IN("All", "Accessibility", "ScreenCapture", "PostEvent", "ListenEvent"))
               then error("reset of \(.reset) needs a bundle ID")

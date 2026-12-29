@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 /// What a request came back with.
 public struct Answer: Equatable, Sendable {
@@ -36,6 +37,30 @@ public struct Answer: Equatable, Sendable {
         case -1743: self.init(.denied, "errAEEventNotPermitted")
         case -1744: self.init(.undecided, "errAEEventWouldRequireUserConsent")
         case -600: self.init(.failed, "procNotFound: the target is not running")
+        default: self.init(.failed, "OSStatus \(status)")
+        }
+    }
+
+    /// From `SecItemCopyMatching`, when it reads another program's item.
+    public init(keychainStatus status: OSStatus) {
+        switch status {
+        case errSecSuccess: self.init(.granted)
+        case errSecUserCanceled: self.init(.denied, "errSecUserCanceled")
+        case errSecAuthFailed: self.init(.denied, "errSecAuthFailed")
+        case errSecInteractionNotAllowed: self.init(.undecided, "errSecInteractionNotAllowed")
+        case errSecItemNotFound: self.init(.failed, "errSecItemNotFound")
+        default: self.init(.failed, "OSStatus \(status)")
+        }
+    }
+
+    /// From `AuthorizationCopyRights`.
+    public init(authorizationStatus status: OSStatus) {
+        switch status {
+        case errAuthorizationSuccess: self.init(.granted)
+        case errAuthorizationCanceled: self.init(.denied, "errAuthorizationCanceled")
+        case errAuthorizationDenied: self.init(.denied, "errAuthorizationDenied")
+        case errAuthorizationInteractionNotAllowed:
+            self.init(.undecided, "errAuthorizationInteractionNotAllowed")
         default: self.init(.failed, "OSStatus \(status)")
         }
     }

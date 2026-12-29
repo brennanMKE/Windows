@@ -3,7 +3,7 @@ trigger: scripts/guest/promptlab.sh contacts
 kind: contacts
 program: PromptLab
 text: “PromptLab” would like to access your Contacts.
-tcc: kTCCServiceAddressBook co.sstools.PromptLab
+cause: kTCCServiceAddressBook co.sstools.PromptLab
 within: 15
 sip: yes
 reset: AddressBook co.sstools.PromptLab

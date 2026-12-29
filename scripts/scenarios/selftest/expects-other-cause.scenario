@@ -2,7 +2,7 @@
 trigger: scripts/guest/promptlab.sh desktop
 kind: folder-access
 program: tart-guest-agent
-tcc: kTCCServiceSystemPolicyDesktopFolder tart-guest-agent
+cause: kTCCServiceSystemPolicyDesktopFolder tart-guest-agent
 within: 15
 sip: yes
 reset: SystemPolicyDesktopFolder co.sstools.PromptLab

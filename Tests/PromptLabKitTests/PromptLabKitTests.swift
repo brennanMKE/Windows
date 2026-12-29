@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import Testing
 @testable import PromptLabKit
 
@@ -24,11 +25,15 @@ import Testing
     @Test(arguments: PromptKind.allCases)
     func theBundleDescribesTheUse(_ kind: PromptKind) throws {
         guard let key = kind.usageDescriptionKey else { return }
+        let text = try #require(try info()[key] as? String)
+        #expect(!text.isEmpty)
+    }
+
+    private func info() throws -> [String: Any] {
         let plist = URL(filePath: #filePath).deletingLastPathComponent()
             .appending(path: "../../Sources/PromptLab/Info.plist")
         let info = try PropertyListSerialization.propertyList(from: Data(contentsOf: plist), format: nil)
-        let text = try #require((info as? [String: Any])?[key] as? String)
-        #expect(!text.isEmpty)
+        return try #require(info as? [String: Any])
     }
 }
 
@@ -46,6 +51,23 @@ import Testing
         #expect(Answer(automationStatus: -1744).result == .undecided)
         #expect(Answer(automationStatus: -600).result == .failed)
         #expect(Answer(automationStatus: -50) == Answer(.failed, "OSStatus -50"))
+    }
+
+    @Test func keychainStatusSeparatesARefusalFromAnError() {
+        #expect(Answer(keychainStatus: errSecSuccess).result == .granted)
+        #expect(Answer(keychainStatus: errSecUserCanceled).result == .denied)
+        #expect(Answer(keychainStatus: errSecAuthFailed).result == .denied)
+        #expect(Answer(keychainStatus: errSecInteractionNotAllowed).result == .undecided)
+        #expect(Answer(keychainStatus: errSecItemNotFound).result == .failed)
+        #expect(Answer(keychainStatus: -50) == Answer(.failed, "OSStatus -50"))
+    }
+
+    @Test func authorizationStatusSeparatesARefusalFromAnError() {
+        #expect(Answer(authorizationStatus: errAuthorizationSuccess).result == .granted)
+        #expect(Answer(authorizationStatus: errAuthorizationCanceled).result == .denied)
+        #expect(Answer(authorizationStatus: errAuthorizationDenied).result == .denied)
+        #expect(Answer(authorizationStatus: errAuthorizationInteractionNotAllowed).result == .undecided)
+        #expect(Answer(authorizationStatus: -50) == Answer(.failed, "OSStatus -50"))
     }
 }
 
