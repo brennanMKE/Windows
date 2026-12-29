@@ -6,11 +6,14 @@
 #   vm_init                      traps, run ID, sweep of dead runs' clones
 #   vm_start SHARE_DIR           lease, clone, boot; SHARE_DIR is read-only in
 #                                the guest at $VM_SHARE
+#   vm_export_source REPO HEAD|working FILE   tar of the commit or the files now
 #   vm_exec SECONDS CMD...       run a command in the guest; 124 on timeout
 #   vm_exec_logged FILE SECONDS CMD...   the same, with output also in FILE
 #   vm_restart                   shut the clone down and boot it again
 #   vm_record_grants FILE        save the guest's privacy grants; before SIP
 #   vm_enable_sip                turn SIP on in the clone, restart, and check
+#   vm_replace                   delete the clone and boot a new one, under the
+#                                same lease; grants and SIP start over
 #   vm_copy_out NAME DIR         copy the contents of ~/NAME out of the guest
 #   vm_cleanup                   runs by itself on every exit
 #
@@ -55,7 +58,8 @@ vm_sweep() {
         vm_log "Deleting $name: its run is gone"
         tart stop "$name" >/dev/null 2>&1
         tart delete "$name"
-        rm -rf "${TMPDIR:-/tmp}/$name".??????
+        # The folder has the name of the run's first clone.
+        rm -rf "${TMPDIR:-/tmp}"/windows-????????-??????-"${BASH_REMATCH[1]}".??????
     done
     return 0
 }
@@ -78,8 +82,24 @@ vm_wait_job() {
     return "$rc"
 }
 
+# One archive, because the share does not pass symbolic links through.
+vm_export_source() {
+    if [[ $2 == HEAD ]]; then
+        vm_log "Source: commit $(git -C "$1" rev-parse --short HEAD)"
+        git -C "$1" archive -o "$3" HEAD
+        return
+    fi
+    vm_log "Source: working tree"
+    (
+        cd "$1" &&
+            git ls-files -z --cached --others --exclude-standard |
+            while IFS= read -r -d '' file; do
+                if [[ -e $file || -L $file ]]; then printf '%s\0' "$file"; fi
+            done | COPYFILE_DISABLE=1 tar --null -T - -cf "$3"
+    )
+}
+
 vm_start() {
-    local golden
     VM_SHARE_DIR=$1
 
     vm_log "Waiting for a VM lease"
@@ -87,7 +107,11 @@ vm_start() {
     tart-lease acquire --label windows --pid $$ --timeout "$VM_LEASE_TIMEOUT" >"$VM_TMP/lease" &
     VM_JOB=$!
     vm_wait_job $((VM_LEASE_TIMEOUT + 60)) || { vm_log "No VM lease"; return 1; }
+    vm_clone
+}
 
+vm_clone() {
+    local golden
     # Asked for under the lease, because replacing the image takes every lease.
     golden=$(tart-golden require --xcode "$VM_XCODE") || return 1
 
@@ -97,6 +121,29 @@ vm_start() {
     VM_CREATED=1
     TART_NO_AUTO_PRUNE=1 tart clone "$golden" "$VM_CLONE" || return 1
     vm_boot
+}
+
+vm_replace() {
+    vm_delete_clone || return 1
+    # A new second, so that the name is new too.
+    sleep 1
+    VM_CLONE="windows-$(date +%Y%m%d-%H%M%S)-$$"
+    vm_clone
+}
+
+vm_delete_clone() {
+    if [[ -n $VM_CREATED && $VM_CLONE =~ $VM_NAME_PATTERN ]] &&
+        tart list --source local --quiet | grep -qx "$VM_CLONE"; then
+        vm_log "Deleting $VM_CLONE"
+        tart stop --timeout 5 "$VM_CLONE" >/dev/null 2>&1
+        [[ -n $VM_RUN_PID ]] && kill "$VM_RUN_PID" 2>/dev/null
+        [[ -n $VM_RUN_PID ]] && wait "$VM_RUN_PID" 2>/dev/null
+        tart delete "$VM_CLONE" || {
+            vm_log "COULD NOT DELETE $VM_CLONE"
+            return 1
+        }
+    fi
+    VM_CREATED='' VM_RUN_PID=''
 }
 
 vm_run() {
@@ -231,14 +278,7 @@ vm_cleanup() {
     trap '' HUP INT TERM
     [[ -n $VM_JOB ]] && kill "$VM_JOB" 2>/dev/null
 
-    if [[ -n $VM_CREATED && $VM_CLONE =~ $VM_NAME_PATTERN ]] &&
-        tart list --source local --quiet | grep -qx "$VM_CLONE"; then
-        vm_log "Deleting $VM_CLONE"
-        tart stop --timeout 5 "$VM_CLONE" >/dev/null 2>&1
-        [[ -n $VM_RUN_PID ]] && kill "$VM_RUN_PID" 2>/dev/null
-        [[ -n $VM_RUN_PID ]] && wait "$VM_RUN_PID" 2>/dev/null
-        tart delete "$VM_CLONE" || vm_log "COULD NOT DELETE $VM_CLONE"
-    fi
+    vm_delete_clone
     if [[ -n $VM_LEASED ]]; then
         lease=$(cat "$VM_TMP/lease" 2>/dev/null)
         [[ -n $lease ]] && tart-lease release --id "$lease"

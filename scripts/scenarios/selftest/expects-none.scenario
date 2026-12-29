@@ -1,0 +1,6 @@
+# Wrong on purpose, so it must FAIL: this raises a prompt.
+trigger: ls ~/Desktop
+kind: none
+within: 4
+sip: yes
+reset: SystemPolicyDesktopFolder

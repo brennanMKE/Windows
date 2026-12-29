@@ -58,20 +58,8 @@ out="$repo/build/vm/$VM_CLONE"
 share="$VM_TMP/share"
 mkdir -p "$out" "$share" || infra "could not create the run's folders"
 
-# One archive, because the share does not pass symbolic links through.
-if [[ $source_tree == HEAD ]]; then
-    vm_log "Source: commit $(git -C "$repo" rev-parse --short HEAD)"
-    git -C "$repo" archive -o "$share/src.tar" HEAD || infra "could not export the commit"
-else
-    vm_log "Source: working tree"
-    (
-        cd "$repo" &&
-            git ls-files -z --cached --others --exclude-standard |
-            while IFS= read -r -d '' file; do
-                if [[ -e $file || -L $file ]]; then printf '%s\0' "$file"; fi
-            done | COPYFILE_DISABLE=1 tar --null -T - -cf "$share/src.tar"
-    ) || infra "could not export the working tree"
-fi
+vm_export_source "$repo" "$source_tree" "$share/src.tar" ||
+    infra "could not export the source"
 
 vm_start "$share" || infra "could not start the VM"
 

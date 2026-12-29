@@ -1,0 +1,5 @@
+# Control: the Public folder is not protected.
+trigger: ls ~/Public
+kind: none
+within: 4
+sip: yes

@@ -1,0 +1,7 @@
+# So does the Documents folder, which has a permission of its own.
+trigger: ls ~/Documents
+kind: folder-access
+program: tart-guest-agent
+within: 10
+sip: yes
+reset: SystemPolicyDocumentsFolder

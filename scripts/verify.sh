@@ -1,0 +1,240 @@
+#!/bin/bash
+# Run prompt scenarios in a disposable macOS VM and say what passed.
+#
+# Usage: scripts/verify.sh [OPTIONS] [NAME...]
+#
+#   NAME            run only these scenarios. The default is all of them.
+#   --working-tree  test the files as they are now. The default is the last
+#                   commit. The scenarios and scripts come from there too.
+#   --detector CMD  the command to test. It runs in the guest at the package's
+#                   root, with the package's tools in PATH. The default is a
+#                   temporary stand-in, scripts/guest/stand-in-detector.sh.
+#   --dir DIR       take scenarios from this folder of the package instead of
+#                   scripts/scenarios.
+#
+# A scenario is a file DIR/NAME.scenario with one `key: value` per line:
+#
+#   trigger      command that causes the prompt, run by bash in the guest
+#   kind         expected kind of prompt, or `none`
+#   program      expected asking program; not with `kind: none`
+#   within       time limit in seconds. With `none`, how long to keep looking.
+#   sip          yes or no: whether it runs with System Integrity Protection on
+#   reset        optional: the `tccutil reset` service that forgets the answer
+#   fresh-clone  optional: yes if it needs a clone of its own
+#
+# The detector prints {"prompts": [{"kind": "...", "program": "..."}]}. An
+# optional "checks" list names the fields to compare, for a detector that does
+# not know them all. An exit code other than 0 counts as a failure.
+#
+# Each scenario gets one line: PASS, FAIL, or INFRA when the VM failed and the
+# result is unknown. Lines go to stdout and progress to stderr. Results go to
+# build/vm/<run ID>/, with one folder per scenario.
+#
+# Exit codes: 0 all passed and at least one ran, 1 something failed or nothing
+# ran, 125 nothing failed but the VM did, 64 wrong usage or scenario file.
+
+set -uo pipefail
+
+# bash reads a script while it runs. The braces make it read all of this one
+# first, so that editing it during a run does no harm.
+{
+
+repo=$(cd "$(dirname "$0")/.." && pwd) || exit 125
+# shellcheck source=scripts/vm-lib.sh
+source "$repo/scripts/vm-lib.sh"
+
+usage_error() {
+    echo "$*" >&2
+    exit 64
+}
+
+source_tree=HEAD
+detector=scripts/guest/stand-in-detector.sh
+dir=scripts/scenarios
+names=()
+while (($#)); do
+    case $1 in
+    --working-tree) source_tree=working ;;
+    --detector | --dir)
+        (($# > 1)) || usage_error "$1 needs a value"
+        if [[ $1 == --dir ]]; then dir=${2%/}; else detector=$2; fi
+        shift
+        ;;
+    -h | --help)
+        sed -n '2,/^$/s/^# \{0,1\}//p' "$0"
+        exit 0
+        ;;
+    -*) usage_error "Unknown option: $1" ;;
+    *) names+=("$1") ;;
+    esac
+    shift
+done
+
+vm_init || exit 125
+out="$repo/build/vm/$VM_CLONE"
+share="$VM_TMP/share"
+src="$repo/build/verify/src"
+mkdir -p "$out" "$share/bin" || exit 125
+passed=0 failed=0 infra=0 pending=()
+
+report() { # VERDICT NAME TEXT
+    case $1 in
+    PASS) passed=$((passed + 1)) ;;
+    FAIL) failed=$((failed + 1)) ;;
+    INFRA) infra=$((infra + 1)) ;;
+    esac
+    printf '%-5s %s: %s\n' "$@" | tee -a "$out/results.txt"
+}
+
+finish() {
+    local rc=0
+    if ((failed)) || ((passed + infra == 0)); then
+        rc=1
+    elif ((infra)); then
+        rc=125
+    fi
+    {
+        ((passed + failed + infra)) || echo "FAIL: no scenarios ran"
+        echo "Total: $passed passed, $failed failed, $infra infra, in $SECONDS s"
+    } | tee -a "$out/results.txt"
+    vm_log "Exit code $rc. Results: ${out#"$repo"/}"
+    exit "$rc"
+}
+
+# Report every scenario that has no result yet, and stop.
+give_up() { # VERDICT TEXT
+    local name
+    for name in ${pending[@]+"${pending[@]}"}; do report "$1" "$name" "$2"; done
+    finish
+}
+
+mark() { vm_log "[$SECONDS s] $*"; }
+
+# --- Source and scenarios ---
+
+vm_export_source "$repo" "$source_tree" "$share/src.tar" || exit 125
+# Emptied, so that a deleted file does not stay. The build folder is kept.
+rm -rf "$src"
+mkdir -p "$src" && tar -x -C "$src" -f "$share/src.tar" || exit 125
+
+if ((${#names[@]} == 0)); then
+    for file in "$src/$dir"/*.scenario; do
+        [[ -e $file ]] && names+=("$(basename "$file" .scenario)")
+    done
+fi
+
+for name in ${names[@]+"${names[@]}"}; do
+    [[ $name =~ ^[a-z0-9-]+$ && -f $src/$dir/$name.scenario ]] ||
+        usage_error "No scenario $dir/$name.scenario in the source that is tested"
+    [[ -e $out/$name ]] && usage_error "$name is named twice"
+    mkdir -p "$out/$name"
+    jq -Rn '
+        [inputs | select(test("^\\s*(#|$)") | not)
+            | capture("^(?<key>[a-z-]+):\\s*(?<value>.*\\S)\\s*$") // error("cannot read: \(.)")]
+        | from_entries
+        | (keys - ["trigger", "kind", "program", "within", "sip", "reset", "fresh-clone"]) as $unknown
+        | if $unknown != [] then error("unknown: \($unknown | join(", "))")
+          elif (.trigger and .kind) | not then error("trigger and kind are required")
+          elif (.kind == "none") == has("program") then error("program goes with a kind other than none")
+          elif (.within // "" | test("^[1-9][0-9]*$")) | not then error("within must be whole seconds")
+          elif (.sip | IN("yes", "no")) | not then error("sip must be yes or no")
+          elif (."fresh-clone" // "no" | IN("yes", "no")) | not then error("fresh-clone must be yes or no")
+          else . end' "$src/$dir/$name.scenario" >"$out/$name/scenario.json" ||
+        usage_error "$dir/$name.scenario is not a valid scenario"
+    pending+=("$name")
+done
+((${#pending[@]})) || finish
+
+# --- Build ---
+
+# On the host, where the build folder is kept: that takes seconds, and a clone
+# would have to fetch and build everything. Nothing that is built runs here.
+mark "Building"
+{
+    swift build --package-path "$src" --scratch-path "$repo/build/verify/build" &&
+        bin=$(swift build --package-path "$src" --scratch-path "$repo/build/verify/build" --show-bin-path) &&
+        find "$bin" -maxdepth 1 -type f -perm +111 ! -name '*.*' -exec cp {} "$share/bin/" \; &&
+        swiftc -O -target arm64-apple-macosx26.0 "$src/scripts/guest/prompt-ui.swift" -o "$share/bin/prompt-ui"
+} >"$out/build.log" 2>&1 || {
+    tail -20 "$out/build.log" >&2
+    give_up FAIL "the build failed"
+}
+
+# --- The VM ---
+
+vm_ready='' vm_sip=no
+
+prepare_guest() { # first|again
+    mark "Preparing the guest"
+    # shellcheck disable=SC2016
+    vm_exec 90 /bin/zsh -c 'mkdir -p ~/src ~/verify ~/verify-bin && tar -x -C ~/src -f "$1/src.tar" &&
+        cp "$1"/bin/* ~/verify-bin/ && ~/src/scripts/guest/scenario.sh prepare "$2"' \
+        zsh "$VM_SHARE" "$1"
+}
+
+# Have a clone with SIP as asked ($1). Turning it on takes a restart, and it is
+# never turned off again, so that needs a new clone.
+need_vm() {
+    if [[ -n $vm_ready && $vm_sip == yes && $1 == no ]]; then vm_ready=''; fi
+    if [[ -z $vm_ready ]]; then
+        mark "Starting a clone"
+        vm_sip=no
+        if [[ -z $VM_LEASED ]]; then vm_start "$share"; else vm_replace; fi || return 1
+        prepare_guest first || return 1
+        vm_ready=1
+    fi
+    if [[ $1 == yes && $vm_sip == no ]]; then
+        mark "Turning on SIP"
+        vm_ready=''
+        vm_enable_sip || return 1
+        prepare_guest again || return 1
+        vm_ready=1 vm_sip=yes
+    fi
+}
+
+run_scenario() {
+    local name=$1 verdict text dest=$out/$1 rc=0
+    mark "Running $name"
+    # shellcheck disable=SC2016
+    vm_exec $(($(jq -r .within "$dest/scenario.json") + 60)) /bin/zsh -c '
+        mkdir -p ~/verify/"$1" && print -r -- "$2" >~/verify/"$1"/scenario.json &&
+        cd ~/src && scripts/guest/scenario.sh run ~/verify/"$1" "$3"' \
+        zsh "$name" "$(cat "$dest/scenario.json")" "$detector" >"$dest/guest.log" 2>&1 || rc=$?
+    vm_copy_out "verify/$name" "$dest" || rc=125
+    if ((rc)) || ! verdict=$(jq -er .verdict "$dest/result.json" 2>/dev/null); then
+        vm_ready=''
+        report INFRA "$name" "no result (code $rc): $(tail -1 "$dest/guest.log")"
+        return
+    fi
+    text=$(jq -r '"expected \(.expected); got \(.actual)" +
+        if .on_screen != "" then "; on screen: \(.on_screen)" else "" end' "$dest/result.json")
+    report "$verdict" "$name" "$text"
+    if [[ $(jq .clean "$dest/result.json") != true ]]; then
+        vm_log "$name left something behind, so the next scenario gets a new clone"
+        vm_ready=''
+    fi
+}
+
+field() { jq -r --arg key "$2" '.[$key] // "no"' "$out/$1/scenario.json"; }
+
+# Those that share a clone come first, and SIP off before SIP on, so that one
+# clone can serve them all.
+queue=()
+for wanted in "no no" "no yes" "yes no" "yes yes"; do
+    for name in "${pending[@]}"; do
+        [[ "$(field "$name" fresh-clone) $(field "$name" sip)" == "$wanted" ]] && queue+=("$name")
+    done
+done
+pending=("${queue[@]}")
+
+while ((${#pending[@]})); do
+    name=${pending[0]}
+    [[ $(field "$name" fresh-clone) == yes ]] && vm_ready=''
+    need_vm "$(field "$name" sip)" || give_up INFRA "the VM did not start"
+    pending=(${pending[@]+"${pending[@]:1}"})
+    run_scenario "$name"
+done
+mark "Done"
+finish
+
+}

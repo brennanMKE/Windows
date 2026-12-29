@@ -1,0 +1,7 @@
+# Reading the Desktop folder raises a prompt.
+trigger: ls ~/Desktop
+kind: folder-access
+program: tart-guest-agent
+within: 10
+sip: yes
+reset: SystemPolicyDesktopFolder

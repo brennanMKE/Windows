@@ -1,0 +1,5 @@
+# Control: with SIP off, macOS does not check the Desktop folder at all.
+trigger: ls ~/Desktop
+kind: none
+within: 4
+sip: no
