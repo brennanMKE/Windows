@@ -246,3 +246,6 @@ Neither fills a gap. The first tells that some privacy prompt waits, which the w
 | Other apps that start commands, such as Terminal | LabHost stands for them. |
 | Gatekeeper for disk images, installer packages and command-line tools | Not tried. |
 | More than one display, another language | The VM has one display and is in English. |
+| A Mac that has slept | The VM does not sleep. PromptKit takes for granted that the log's `machTimestamp` counts the time asleep, as its own clock does. If not, a prompt after a sleep may get no name. |
+| A program that started before the clock was set back, and asks right after it | Going by the code, its start time and parents can be missing. The kind and the logged name stay. |
+| An ordinary alert behind a locked screen, and Gatekeeper's first start and damaged dialogs there with the live detector | The scenarios raise only the blocked dialog there. The other two are covered by recorded samples. |
