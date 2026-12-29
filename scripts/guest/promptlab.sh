@@ -57,6 +57,23 @@ if [[ $kind == keychain ]]; then
         security list-keychains -d user -s "${keychains[@]}" "$keychain" || exit 2
 fi
 
+if [[ $kind == local-network ]]; then
+    # macOS starts to check an app's use of the local network only a second or
+    # two after the app was first started. Until then it allows it without a
+    # prompt. So start it once without a request, and wait for nehelper's word.
+    open -n -W ~/verify-bin/PromptLab.app --args --help
+    known() {
+        [[ $(log show --last boot --style compact --predicate "process == 'nehelper' AND
+            eventMessage CONTAINS 'networkprivacy' AND
+            eventMessage ENDSWITH 'for co.sstools.PromptLab'" 2>/dev/null) == *Populating* ]]
+    }
+    tries=20
+    until known; do
+        ((tries-- > 0)) || { echo "macOS did not take note of PromptLab" >&2; exit 2; }
+        sleep 0.5
+    done
+fi
+
 : >"$log"
 open -n -W --stdout "$log" --stderr "$work/stderr.txt" ~/verify-bin/PromptLab.app --args "${arguments[@]}"
 grep -q '"event":"answered"' "$log"

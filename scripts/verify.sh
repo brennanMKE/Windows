@@ -28,6 +28,7 @@
 #                  kTCCServiceAppleEvents PromptLab         the app's name
 #                  keychain PromptLab.app                   a file's name
 #                  system.privilege.admin PromptLab.app     or another right
+#                  local-network co.sstools.PromptLab
 #   reset        optional: SERVICE [BUNDLE_ID] for the `tccutil reset` that
 #                forgets the answer. Accessibility, ScreenCapture and the like
 #                need the bundle ID, because the scripts use those grants.

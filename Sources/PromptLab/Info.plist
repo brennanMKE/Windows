@@ -32,6 +32,12 @@
 	<string>PromptLab test: camera.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>PromptLab test: microphone.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>PromptLab test: local network.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_promptlab-test._tcp</string>
+	</array>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>PromptLab test: controlling another app.</string>
 </dict>

@@ -29,6 +29,11 @@ import Testing
         #expect(!text.isEmpty)
     }
 
+    /// An app has to list the services that it browses for.
+    @Test func theBundleListsTheBonjourService() throws {
+        #expect(try info()["NSBonjourServices"] as? [String] == [PromptKind.sampleServiceType])
+    }
+
     private func info() throws -> [String: Any] {
         let plist = URL(filePath: #filePath).deletingLastPathComponent()
             .appending(path: "../../Sources/PromptLab/Info.plist")

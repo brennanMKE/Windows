@@ -65,6 +65,7 @@ causes_logged() { # MARK FILE
          (process == 'securityd' AND eventMessage BEGINSWITH 'displaying keychain prompt') OR
          (process == 'authd' AND (eventMessage CONTAINS ' evaluates ' OR
             eventMessage CONTAINS 'running mechanism builtin:authenticate')) OR
+         (process == 'nehelper' AND eventMessage CONTAINS 'prompting for') OR
          (process == 'logger' AND eventMessage CONTAINS '$1')" 2>&1 |
         sed "1,/$1/d" >"$2"
     # shellcheck disable=SC2016
@@ -77,6 +78,8 @@ causes_logged() { # MARK FILE
             print "kTCCServiceAppleEvents $1\n";
         } elsif (/displaying keychain prompt for (.*?)\(\d+\)/) {
             print "keychain ", name($1), "\n";
+        } elsif (/Local network preference not yet set, prompting for .* \((.*)\)/) {
+            print "local-network $1\n";
         # The rights follow on lines of their own. Most requests need no prompt,
         # so one counts only when the step that asks for a password starts.
         } elsif (/ Process (.*) \(PID \d+\) evaluates .*\(engine (\d+),/) {

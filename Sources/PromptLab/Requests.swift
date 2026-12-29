@@ -1,7 +1,9 @@
 import AVFoundation
 import AppKit
 import Contacts
+import dnssd
 import EventKit
+import Network
 import PromptLabKit
 import Security
 
@@ -14,7 +16,7 @@ struct Requests {
     /// The state that macOS reports without asking. Folders have no such call.
     func status(_ kind: PromptKind) -> String? {
         switch kind {
-        case .documents, .desktop, .removableVolumes, .keychain, .adminPassword: nil
+        case .documents, .desktop, .removableVolumes, .keychain, .adminPassword, .localNetwork: nil
         case .contacts: name(CNContactStore.authorizationStatus(for: .contacts).rawValue)
         case .calendar: name(EKEventStore.authorizationStatus(for: .event).rawValue)
         case .camera: name(AVCaptureDevice.authorizationStatus(for: .video).rawValue)
@@ -39,6 +41,7 @@ struct Requests {
             await answer(kind) { await AVCaptureDevice.requestAccess(for: .audio) }
         case .keychain: Answer(keychainStatus: readSampleItem())
         case .adminPassword: Answer(authorizationStatus: becomeAdministrator())
+        case .localNetwork: await browse()
         case .appleEvents:
             Answer(automationStatus: automation(ask: true))
         case .accessibility:
@@ -102,6 +105,31 @@ struct Requests {
                     authorization, &rights, nil, [.interactionAllowed, .extendRights], nil)
             }
         }
+    }
+
+    /// Browses for a service that nobody offers. The browser is ready at once,
+    /// also while the prompt is up, and hears only of a refusal. So a grant ends
+    /// as `undecided`, after a wait that is longer than any test's.
+    private func browse() async -> Answer {
+        let browser = NWBrowser(for: .bonjour(type: PromptKind.sampleServiceType, domain: "local."), using: .tcp)
+        defer { browser.cancel() }
+        let (answers, answer) = AsyncStream.makeStream(of: Answer.self)
+        browser.stateUpdateHandler = { state in
+            switch state {
+            case .waiting(.dns(DNSServiceErrorType(kDNSServiceErr_PolicyDenied))):
+                answer.yield(Answer(.denied, "kDNSServiceErr_PolicyDenied"))
+            case .failed(let error):
+                answer.yield(Answer(.failed, "\(error)"))
+            default: break
+            }
+        }
+        let timeout = Task {
+            try await Task.sleep(for: .seconds(120))
+            answer.yield(Answer(.undecided, "no refusal in 120 s"))
+        }
+        defer { timeout.cancel() }
+        browser.start(queue: .global())
+        return await answers.first { _ in true } ?? Answer(.failed)
     }
 
     /// Contacts, EventKit and AVFoundation number their states alike.

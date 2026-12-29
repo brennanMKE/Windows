@@ -14,9 +14,14 @@ public enum PromptKind: String, CaseIterable, Sendable {
     case accessibility
     case keychain
     case adminPassword = "admin-password"
+    case localNetwork = "local-network"
 
     /// The keychain item that `keychain` reads. Another program has to make it.
     public static let sampleKeychainItem = "co.sstools.PromptLab.sample"
+
+    /// The Bonjour service that `local-network` looks for. Nothing offers it, and
+    /// `Info.plist` has to list it.
+    public static let sampleServiceType = "_promptlab-test._tcp"
 
     /// Whether the request needs `--path`, because the place is not fixed.
     public var needsPath: Bool { self == .removableVolumes }
@@ -34,6 +39,7 @@ public enum PromptKind: String, CaseIterable, Sendable {
         case .microphone: "NSMicrophoneUsageDescription"
         case .appleEvents: "NSAppleEventsUsageDescription"
         case .removableVolumes: "NSRemovableVolumesUsageDescription"
+        case .localNetwork: "NSLocalNetworkUsageDescription"
         case .accessibility, .keychain, .adminPassword: nil
         }
     }
