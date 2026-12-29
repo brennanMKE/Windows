@@ -65,6 +65,19 @@ Titles need the Screen Recording permission. Without it they are empty, and the 
 
 The first case cannot be told from a privacy prompt by its window. Only the missing log line shows the difference.
 
+### What PromptKit makes of a window
+
+`Prompt.prompts(in:)` in `Sources/PromptKit` goes by the owner, and leaves out layer 3 of `CoreServicesUIAgent`. It ignores size and title.
+
+| Owner | Kind from the window alone | Confidence |
+|---|---|---|
+| `UserNotificationCenter` | `privacy` | `possible`, because an ordinary alert has the same window |
+| `CoreServicesUIAgent` | `gatekeeper` | `possible`, because it draws other windows too |
+| `SecurityAgent` | `keychain-or-password` | `certain` |
+| `universalAccessAuthWarn` | `accessibility` | `certain` |
+
+The confidence says whether the window is a prompt at all. How much is known about the prompt is in its kind. `privacy` with `possible` therefore means "a prompt or an alert", and a reader can treat it with less urgency.
+
 ## Log lines
 
 Read them with `log show --info` or `log stream --level info`: the lines marked Info are missing otherwise. In the table, `N` is the number or ID that connects the start with the end.

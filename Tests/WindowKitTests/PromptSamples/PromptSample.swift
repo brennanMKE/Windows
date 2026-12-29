@@ -1,52 +1,52 @@
 import Foundation
-import Testing
-@testable import WindowKit
+import WindowKit
 
 /// What macOS showed and logged around one prompt, or around something that is
 /// not a prompt. `scripts/record-samples.sh` records them and describes the files.
-struct PromptSample: CustomTestStringConvertible {
-    struct Prompt: Decodable, Hashable {
-        var kind: String
-        var program: String
+/// A target of its own, because the tests of WindowKit and of PromptKit use it.
+public struct PromptSample: CustomStringConvertible, Sendable {
+    public struct Prompt: Decodable, Hashable, Sendable {
+        public var kind: String
+        public var program: String
     }
 
-    struct Facts: Decodable {
-        var macOS: String
-        var build: String
-        var screen: String
-        var sip: Bool
-        var endedBy: String
+    public struct Facts: Decodable, Sendable {
+        public var macOS: String
+        public var build: String
+        public var screen: String
+        public var sip: Bool
+        public var endedBy: String
         /// The prompts that were up when `windows.json` was saved.
-        var prompts: [Prompt]
+        public var prompts: [Prompt]
         /// Those that were up in `windows-after.json`.
-        var promptsAfter: [Prompt]
+        public var promptsAfter: [Prompt]
     }
 
     /// Such as `macOS-26.6.2/unlocked/camera`.
-    var name: String
-    var folder: URL
-    var facts: Facts
+    public var name: String
+    public var folder: URL
+    public var facts: Facts
 
-    var testDescription: String { name }
+    public var description: String { name }
 
-    func text(_ file: String) throws -> String {
+    public func text(_ file: String) throws -> String {
         try String(contentsOf: folder.appendingPathComponent(file), encoding: .utf8)
     }
 
-    func windows(_ file: String = "windows.json") throws -> [WindowInfo] {
+    public func windows(_ file: String = "windows.json") throws -> [WindowInfo] {
         try PromptSample.windows(json: text(file))
     }
 
-    var windowFiles: [String] {
+    public var windowFiles: [String] {
         get throws {
             try FileManager.default.contentsOfDirectory(atPath: folder.path)
                 .filter { $0.hasPrefix("windows") }.sorted()
         }
     }
 
-    static let root = Bundle.module.resourceURL!.appendingPathComponent("PromptSamples")
+    public static let root = Bundle.module.resourceURL!
 
-    static let all: [PromptSample] = {
+    public static let all: [PromptSample] = {
         let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)
         return (files?.allObjects as? [URL] ?? [])
             .filter { $0.lastPathComponent == "sample.json" }
@@ -64,7 +64,7 @@ struct PromptSample: CustomTestStringConvertible {
     }()
 
     /// Reads the output of `windows --json`.
-    static func windows(json: String) throws -> [WindowInfo] {
+    public static func windows(json: String) throws -> [WindowInfo] {
         struct Entry: Decodable {
             struct Bounds: Decodable { var x, y, width, height: Double }
             var windowID: UInt32

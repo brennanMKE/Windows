@@ -1,4 +1,5 @@
 import Foundation
+import PromptSamples
 import Testing
 @testable import WindowKit
 

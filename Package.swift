@@ -48,11 +48,29 @@ let package = Package(
         .target(
             name: "WindowKit"
         ),
+        // Recognizes the permission prompts of macOS and says who asks. It needs no
+        // permission, and nothing in it answers a prompt.
+        .target(
+            name: "PromptKit",
+            dependencies: ["WindowKit"]
+        ),
         .testTarget(
             name: "WindowKitTests",
+            dependencies: ["WindowKit", "PromptSamples"],
+            exclude: ["PromptSamples"]
+        ),
+        .testTarget(
+            name: "PromptKitTests",
+            dependencies: ["PromptKit", "PromptSamples"]
+        ),
+        // Real windows and log lines for the tests, recorded in a VM by
+        // scripts/record-samples.sh. A new macOS version needs a line here.
+        .target(
+            name: "PromptSamples",
             dependencies: ["WindowKit"],
-            // Recorded in a VM by scripts/record-samples.sh.
-            resources: [.copy("PromptSamples")]
+            path: "Tests/WindowKitTests/PromptSamples",
+            exclude: ["README.md"],
+            resources: [.copy("macOS-26.6.2")]
         ),
         .testTarget(
             name: "PromptLabKitTests",
