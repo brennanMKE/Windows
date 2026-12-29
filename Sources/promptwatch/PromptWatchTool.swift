@@ -66,7 +66,7 @@ struct Watch: ParsableCommand {
                     if let error = detector.logError { note("the log could not be read: \(error)") }
                 }
                 let prompts = try? detector.look()
-                for event in watch.events(for: prompts, isComplete: detector.isComplete, at: Date()) {
+                for event in watch.events(for: prompts, gap: detector.gap, at: Date()) {
                     let line = Output.write(event)
                     hook?.run(line)
                 }
@@ -84,9 +84,9 @@ struct Check: ParsableCommand {
         abstract: "Write a line for each prompt that is open now, and end",
         discussion: """
             Exit codes: 0 if at least one is open, 1 if none is, 2 if that cannot be told \
-            because the windows could not be listed, or because the screen is locked and none is \
-            seen, and 64 for wrong usage. Without a prompt it takes a moment, and with one it \
-            reads the log for up to about ten seconds.
+            because the windows could not be listed, or because none is seen and the screen is \
+            locked or shows another session or the login window, and 64 for wrong usage. Without \
+            a prompt it takes a moment, and with one it reads the log for up to about ten seconds.
             """)
 
     @OptionGroup var format: Format
@@ -96,7 +96,7 @@ struct Check: ParsableCommand {
         var detector = PromptDetector(), watch = PromptWatch()
         let prompts = try? detector.check(limit: 10)
         if let error = detector.logError { note("the log could not be read: \(error)") }
-        for event in watch.events(for: prompts, isComplete: detector.isComplete, at: Date()) { Output.write(event) }
+        for event in watch.events(for: prompts, gap: detector.gap, at: Date()) { Output.write(event) }
         let code: Int32 = switch prompts {
         case nil: 2
         case let prompts? where !prompts.isEmpty: 0

@@ -7,6 +7,8 @@
 #   promptwatch.sh two       two prompts at once, and one more while the log is slow
 #   promptwatch.sh lock      a lock and an unlock, and `check` behind a lock
 #   promptwatch.sh clock     the time of day goes back while a prompt is up
+#   promptwatch.sh sessions  the login window comes to the front, seen from the session
+#                            behind it and from daemons
 #   promptwatch.sh ends      how it ends, and that nothing is left behind
 #   promptwatch.sh idle MINUTES
 #                            CPU time and memory, without prompts, and then with one a
@@ -54,7 +56,12 @@ forget() {
     tccutil reset All co.sstools.LabHost >/dev/null 2>&1
 }
 # On a failure too, nothing may go on.
-trap 'pkill -9 -x promptwatch; stop_all; forget' EXIT
+daemons=()
+end_daemons() {
+    local label
+    for label in ${daemons[@]+"${daemons[@]}"}; do sudo launchctl bootout "system/co.sstools.test-$label" 2>/dev/null; done
+}
+trap 'end_daemons; pkill -9 -x promptwatch; stop_all; forget' EXIT
 forget
 
 # --- Its lines ---
@@ -260,6 +267,83 @@ clock)
     set_clock 60
     dismiss_all
     result="a prompt from before a clock change is named"
+    ;;
+
+sessions)
+    # Programs that launchd starts outside of any session, as root and as another user.
+    # Neither account may look into this home folder.
+    shared=/private/tmp/promptwatch-sessions
+    { mkdir -m 755 "$shared" && install -m 755 "$tool" "$shared/promptwatch"; } || fail "no shared folder"
+    daemon() { # LABEL USER ARGUMENT... Its lines go to $shared/LABEL.jsonl
+        local label=$1 user=$2 plist=/Library/LaunchDaemons/co.sstools.test-$1.plist argument
+        shift 2
+        install -m 666 /dev/null "$shared/$label.jsonl"
+        {
+            echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>'
+            echo "<key>Label</key><string>co.sstools.test-$label</string><key>UserName</key><string>$user</string>"
+            echo "<key>ProgramArguments</key><array><string>$shared/promptwatch</string>"
+            for argument; do echo "<string>$argument</string>"; done
+            echo "</array><key>RunAtLoad</key><true/><key>StandardOutPath</key><string>$shared/$label.jsonl</string></dict></plist>"
+        } | sudo tee "$plist" >/dev/null
+        daemons+=("$label")
+        sudo launchctl bootstrap system "$plist" || fail "no daemon $label"
+    }
+    from() { jq -es "$2" "$shared/$1.jsonl" >/dev/null 2>&1; } # LABEL JQ
+    exit_code() { sudo launchctl print "system/co.sstools.test-$1" | sed -n 's/.*last exit code = \([0-9]*\).*/\1/p'; }
+    exited_with() { [[ $(exit_code "$1") == "$2" ]]; }
+    checks() { # LABEL USER CODE JQ WHAT
+        daemon "$1" "$2" check --json
+        wait_for 40 exited_with "$1" "$3" || fail "$5: exit code $(exit_code "$1"), $(cat "$shared/$1.jsonl")"
+        from "$1" "$4" || fail "$5: $(cat "$shared/$1.jsonl")"
+        say "$5"
+    }
+    at_login='length == 1 and .[0].event == "ready" and .[0].complete == false and .[0].reason == "login-window"'
+
+    launch watch --json
+    expect 5 '.[0].event == "ready" and .[0].complete == null' "ready"
+    daemon root-watch root watch --json
+    camera
+    expect 30 'any(.[]; .kind == "camera")' "camera"
+    start scripts/guest/promptlab.sh admin-password
+    expect 30 'any(.[]; .kind == "password")' "password"
+    password='([.[] | select(.kind == "password")][0].id)'
+    checks root-front root 0 'any(.[]; .kind == "camera") and any(.[]; .kind == "password") and last.event == "ready" and last.complete == null' "a daemon of root sees both"
+    # This one may not read the log, so it names nothing.
+    checks nobody-front nobody 0 'map(.event) == ["appeared", "appeared", "ready"] and last.complete == null' "a daemon of another user sees both"
+
+    before=$(number_of_events)
+    vm-screen switch
+    expect 15 ".[$before:] | any(.event == \"blind\" and .reason == \"session-not-in-front\")" "the session went behind"
+    expect 5 "$password as \$id | .[$before:] | map(select(.event | IN(\"blind\", \"appeared\", \"ready\")))
+        | (last | .event == \"ready\" and .complete == false and .reason == \"session-not-in-front\")
+        and any(.event == \"appeared\" and .id == \$id and .state == \"visible\")" "the password prompt is still there, and the list is incomplete"
+    # shellcheck disable=SC2016  # $id is jq's
+    expect 10 '([.[] | select(.kind == "camera")][0].id) as $id | any(.[]; .event == "cleared" and .id == $id)' "macOS ended the camera prompt"
+    wait_for 10 from root-watch 'last | .event == "blind" and .reason == "cannot-list-windows"' ||
+        fail "the daemon that was there before: $(tail -1 "$shared/root-watch.jsonl")"
+    say "a daemon that looked at that session is blind"
+    # SecurityAgent draws the login window, so this once looked like a password prompt.
+    windows --json | jq -e 'any(.[]; .bundleID == "com.apple.SecurityAgent")' >/dev/null || fail "the password prompt has gone"
+    checks root-login root 2 "$at_login" "a daemon of root that starts at the login window cannot tell"
+    checks nobody-login nobody 2 "$at_login" "nor can one of another user"
+
+    before=$(number_of_events)
+    start scripts/guest/promptlab.sh keychain
+    expect 30 ".[$before:] | any(.kind == \"keychain\")" "a new keychain prompt behind"
+    # macOS refuses it, so nothing waits and nothing has to be told.
+    forget
+    asked=$SECONDS
+    scripts/guest/promptlab.sh contacts >"$out/contacts.log" 2>&1
+    grep -q '"answer":"denied"' "$out/contacts.log" || fail "contacts: $(cat "$out/contacts.log")"
+    say "macOS refused a request for contacts behind, after $((SECONDS - asked)) s"
+    end_prompts
+    pkill -x PromptLab
+    expect 15 '([.[] | select(.event == "appeared").id] | unique) - [.[] | select(.event == "cleared").id] == []' "all cleared"
+    end_watch
+    checked 2
+    names_are ready
+    events '.[0].complete == false and .[0].reason == "session-not-in-front"' >/dev/null || fail "check does not tell of the other session"
+    result="behind the login window: own prompts seen, and never 'no prompts'"
     ;;
 
 ends)

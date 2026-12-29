@@ -1,0 +1,6 @@
+# Another session is in front: promptwatch says that it cannot tell, and does not take the
+# login window for a password prompt. Nothing here can log in again, so it needs its own clone.
+test: scripts/guest/promptwatch.sh sessions
+within: 300
+sip: yes
+fresh-clone: yes

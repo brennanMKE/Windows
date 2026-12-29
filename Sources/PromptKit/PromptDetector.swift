@@ -76,6 +76,7 @@ public struct PromptDetector {
     private var lastLook: Moment?
     private var cover: Cover?
     private var coverSince: TimeInterval = 0
+    private var session = ScreenSession.inFront
     /// Requests whose window is gone. The log does not always say that one has ended.
     private(set) var finished: [String] = []
     static let mostFinished = 100
@@ -97,11 +98,19 @@ public struct PromptDetector {
     /// Whether the screen was locked at the last look.
     public var isLocked: Bool { cover?.isLocked ?? false }
 
-    /// Whether the last look showed every prompt there is. Not while the screen is locked:
-    /// macOS 26 shows them all then too, but that is not known of other versions.
-    public var isComplete: Bool {
-        !isLocked && !states.values.contains(where: \.prompt.isHidden)
+    /// Why there can be more prompts than the last look showed, or nil if it showed them all.
+    /// While the screen is locked, macOS 26 shows them all too, but that is not known of
+    /// other versions.
+    public var gap: PromptEvent.Reason? {
+        switch session {
+        case .loginWindow: .loginWindow
+        case .behind: .sessionNotInFront
+        case .inFront: isLocked || states.values.contains(where: \.prompt.isHidden) ? .screenLocked : nil
+        }
     }
+
+    /// Whether the last look showed every prompt there is.
+    public var isComplete: Bool { gap == nil }
 
     /// The prompts on the screen now, in the order in which they came up, with what is
     /// known about them so far. Those that a lock may have hidden are among them.
@@ -113,8 +122,10 @@ public struct PromptDetector {
             self.cover = cover
             coverSince = uptime
         }
+        session = view.session
         var found: [Window: State] = [:]
-        for info in view.windows {
+        // The login window itself looks like a password prompt.
+        for info in view.session == .loginWindow ? [] : view.windows {
             guard let owner = PromptOwner(of: info) else { continue }
             let window = Window(id: info.windowID, pid: info.pid)
             if let state = states[window] {

@@ -15,6 +15,10 @@ public struct PromptEvent: Equatable, Sendable, Encodable {
     public enum Reason: String, Encodable, Sendable {
         case screenLocked = "screen-locked"
         case cannotListWindows = "cannot-list-windows"
+        /// The screen shows another user's session, or the login window.
+        case sessionNotInFront = "session-not-in-front"
+        /// This looks at the login window, and not at a user's session.
+        case loginWindow = "login-window"
     }
 
     public struct Window: Equatable, Sendable, Encodable {
@@ -75,7 +79,7 @@ public struct PromptWatch {
     /// when an incomplete state ends.
     private var needsListing = true
     private var isBlind = false
-    private var wasComplete = true
+    private var lastGap: PromptEvent.Reason?
 
     /// `bootSession` tells this start of the Mac from any other.
     public init(bootSession: String = PromptWatch.currentBootSession()) {
@@ -83,8 +87,8 @@ public struct PromptWatch {
     }
 
     /// The events since the last look. `prompts` is nil if the windows could not be listed.
-    /// `isComplete` is false if there can be more prompts than these.
-    public mutating func events(for prompts: [Prompt]?, isComplete: Bool, at date: Date) -> [PromptEvent] {
+    /// `gap` says why there can be more prompts than these, if so.
+    public mutating func events(for prompts: [Prompt]?, gap: PromptEvent.Reason?, at date: Date) -> [PromptEvent] {
         guard let prompts else {
             defer { (isBlind, needsListing) = (true, true) }
             guard !isBlind else { return [] }
@@ -92,11 +96,15 @@ public struct PromptWatch {
             event.reason = .cannotListWindows
             return [event]
         }
-        if isComplete && !wasComplete { needsListing = true }
+        if gap == nil && lastGap != nil { needsListing = true }
+        // From now on this sees another part of what is on the screen, so say so at once. A
+        // lock is no such change, because macOS 26 goes on to list all prompts.
+        let losesTheScreen = !needsListing && gap != lastGap && (gap == .sessionNotInFront || gap == .loginWindow)
+        if losesTheScreen { needsListing = true }
         // After `blind`, nobody saw the end of those that are missing.
         let sawTheLastLook = !isBlind
         isBlind = false
-        wasComplete = isComplete
+        lastGap = gap
 
         let before = known
         known = [:]
@@ -111,10 +119,10 @@ public struct PromptWatch {
                 changes.append(event)
             }
         }
-        // One that was unknown is not listed again if it is gone, and that says it. One
-        // that was visible until now was seen to go.
+        // One that was unknown is not listed again if it is gone, and a complete listing says
+        // that. One that was visible until now was seen to go.
         let cleared = before.filter { id, old in
-            known[id] == nil && sawTheLastLook && !(needsListing && old.prompt.isHidden)
+            known[id] == nil && sawTheLastLook && !(needsListing && gap == nil && old.prompt.isHidden)
         }.sorted { $0.value.prompt.windowID < $1.value.prompt.windowID }
             .map { id, _ in
                 var event = PromptEvent(.cleared, date)
@@ -124,8 +132,10 @@ public struct PromptWatch {
         if needsListing {
             needsListing = false
             var ready = PromptEvent(.ready, date)
-            if !isComplete { (ready.complete, ready.reason) = (false, .screenLocked) }
-            return cleared + new + [ready]
+            if let gap { (ready.complete, ready.reason) = (false, gap) }
+            var blind = PromptEvent(.blind, date)
+            blind.reason = gap
+            return cleared + (losesTheScreen ? [blind] : []) + new + [ready]
         }
         return cleared + changes + new
     }

@@ -16,6 +16,8 @@ What macOS shows and logs while a prompt waits for an answer. Everything here wa
 - **The log tells which kind and which program**, but not reliably that the prompt is on the screen: a second request is logged while it still waits behind the first.
 - So use the window for whether, and the log for what. Without a matching log line, report "a prompt or an alert", not a kind.
 - **Locked screen:** prompts keep their windows, and new ones get windows too. The window list and the log both still work. Accessibility does not. Do not count on this for other versions of macOS: see [the rule](#what-promptkit-concludes).
+- **Several users:** each session lists only its own windows. In a session that is not in front, macOS refuses privacy requests by itself, while passwords, keychain items and Accessibility wait. See [Other sessions](#other-sessions-and-the-login-window).
+- **The login window looks like a password prompt:** `SecurityAgent` draws it.
 - **A prompt has ended when its window ID has left the window list.** In the VM that holds behind a locked screen too. Nearly every kind also logs a line, which says how. Accessibility logs none.
 
 ## Windows
@@ -220,6 +222,42 @@ Homelab's `dialog-watch` has two more signs of a waiting prompt. Both were tried
 
 Neither fills a gap. The first tells that some privacy prompt waits, which the window tells as well and more cheaply, and it does not cover passwords or Gatekeeper. The second did not react to a prompt. The first may be worth another look if a macOS version turns up that hides the windows of prompts.
 
+## Other sessions and the login window
+
+Tested on 2026-12-29 with macOS 26.6.2, by hand: nobody logged in after a start, one user behind the login window, and two users with either one in front. The scenario `promptwatch-sessions` repeats what needs no typing, which is one user's session behind the login window.
+
+### What each process can list
+
+| Process | Session dictionary (`CGSessionCopyCurrentDictionary`) | Windows |
+|---|---|---|
+| Program or agent in a user's session | `kCGSessionOnConsoleKey` is 1 in front and 0 behind | those of its own session, in front or not |
+| SSH login of a user who is also logged in on the screen, with `sudo` too | the same as above | the same as above |
+| SSH login of any other user, with `sudo` too | none | **no list** |
+| Daemon that launchd starts outside of any session, whatever its account | none | those of the session that is in front when it first asks. While that one is behind, **no list**. If it started at the login window, it follows the user who logs in there |
+| Agent of the login window (`LimitLoadToSessionType` `LoginWindow`) | `kCGSessionLoginDoneKey` is 0 | those of the login window |
+
+So nobody sees the windows of two sessions, and a daemon has to be started anew to see another one. For a process without a session dictionary, the console's user (`SCDynamicStoreCopyConsoleUser`) tells what is in front: it is `loginwindow` at the login window.
+
+### The login window
+
+- It is one window of `SecurityAgent` with the layer 0, and the desktop's backstop. Prompts of `SecurityAgent` have the layer 1000.
+- **By its owner alone it is a password prompt.** `promptwatch` reported it as one, with `certain`, to a daemon, and once even named a program that waited for a password in a session behind. PromptKit now takes nothing at the login window for a prompt, and says that its list is incomplete.
+- With nobody logged in, only a daemon and the login window's agent get a list at all.
+
+### Prompts in a session that is not in front
+
+| | Open at the switch | Asked for behind |
+|---|---|---|
+| Camera | ended by macOS, as refused, within about two seconds | refused after 0.7 s, once after 10 s |
+| Contacts, Desktop folder | not tried | refused after 0.3 to 0.5 s |
+| Administrator password | stays, with the same window | gets a window, in the list of its own session |
+| Keychain item, Accessibility | not tried | the same |
+| Gatekeeper, Automation, Calendar, Microphone, Local Network | not tried | not tried |
+
+- macOS remembers such a refusal, although nobody pressed a button. The app is not asked about again.
+- The password prompt was back on the screen, with the same window ID, when its session was in front again.
+- The log has the requests of all sessions. If two sessions ask for the same kind of thing at the same time, a prompt can get the name of the other session's program. See [0037](../issues/0037.md).
+
 ## Dismissal and reset
 
 | Kind | Refused with | To get the prompt again |
@@ -246,6 +284,9 @@ Neither fills a gap. The first tells that some privacy prompt waits, which the w
 | Other apps that start commands, such as Terminal | LabHost stands for them. |
 | Gatekeeper for disk images, installer packages and command-line tools | Not tried. |
 | More than one display, another language | The VM has one display and is in English. |
+| Logging out with prompts open, a locked session behind another one, and switching from one user straight to another | Only switches by way of the login window were tried. Going by the code, all three are covered by the rules above. |
+| Screen Sharing as another user, which gives that user a session without a screen | Not tried. |
+| Other sessions on macOS 27 | There is no image. The two keys of the session dictionary are there and were read once on such a Mac, in front. |
 | A Mac that has slept | The VM does not sleep. PromptKit takes for granted that the log's `machTimestamp` counts the time asleep, as its own clock does. If not, a prompt after a sleep may get no name. |
 | A program that started before the clock was set back, and asks right after it | Going by the code, its start time and parents can be missing. The kind and the logged name stay. |
 | An ordinary alert behind a locked screen, and Gatekeeper's first start and damaged dialogs there with the live detector | The scenarios raise only the blocked dialog there. The other two are covered by recorded samples. |

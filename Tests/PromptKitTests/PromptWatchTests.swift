@@ -30,15 +30,15 @@ import WindowKit
             watch = PromptWatch(bootSession: "BOOT")
         }
 
-        func show(_ windows: [WindowInfo], locked: Bool = false) {
+        func show(_ windows: [WindowInfo], locked: Bool = false, session: ScreenSession = .inFront) {
             let desktop = window(id: 7, pid: 70, bundleID: "com.apple.finder", layer: 0)
-            view = ScreenView(windows: windows + [desktop], isLocked: locked)
+            view = ScreenView(windows: windows + [desktop], isLocked: locked, session: session)
         }
 
         /// One look, as the tool does it.
         func look() throws -> [[String: Any]] {
             let prompts = try? detector.look()
-            return try watch.events(for: prompts, isComplete: detector.isComplete, at: clock.date).map { event in
+            return try watch.events(for: prompts, gap: detector.gap, at: clock.date).map { event in
                 let line = try event.line()
                 #expect(line.last == UInt8(ascii: "\n"))
                 try reader.read(String(decoding: line.dropLast(), as: UTF8.self))
@@ -224,6 +224,74 @@ import WindowKit
         #expect(names(try run.look()) == ["ready"])
     }
 
+    // MARK: - Other sessions
+
+    private func isIncomplete(_ event: [String: Any]?, _ reason: String) -> Bool {
+        event?["event"] as? String == "ready" && event?["complete"] as? Bool == false && event?["reason"] as? String == reason
+    }
+
+    /// As in the VM: macOS ends the privacy prompt and keeps the password prompt.
+    @Test func aSwitchToAnotherSessionIsTold() throws {
+        run.show([alert, password])
+        let before = try run.look()
+        run.show([password], session: .behind)
+        let events = try run.look()
+        #expect(names(events) == ["cleared", "blind", "appeared", "ready"])
+        #expect(events[0]["id"] as? String == before[0]["id"] as? String)
+        #expect(events[1]["reason"] as? String == "session-not-in-front")
+        #expect(events[2]["id"] as? String == before[1]["id"] as? String)
+        #expect(events[2]["state"] as? String == "visible")
+        #expect(isIncomplete(events[3], "session-not-in-front"))
+        #expect(names(try run.look()) == [])
+
+        // Its own prompts are still seen.
+        run.show([], session: .behind)
+        #expect(names(try run.look()) == ["cleared"])
+        let next = window(id: 9, pid: 200, bundleID: "com.apple.SecurityAgent", layer: 1000)
+        run.show([next], session: .behind)
+        #expect(names(try run.look()) == ["appeared"])
+
+        run.show([next])
+        let after = try run.look()
+        #expect(names(after) == ["appeared", "ready"])
+        #expect(after[1]["complete"] == nil)
+        #expect(run.reader.isComplete && run.reader.open.count == 1)
+    }
+
+    @Test func aStartBehindAnotherSessionIsIncomplete() throws {
+        run.show([], session: .behind)
+        let events = try run.look()
+        #expect(names(events) == ["ready"])
+        #expect(isIncomplete(events.first, "session-not-in-front"))
+    }
+
+    /// `SecurityAgent` draws the login window, at layer 0.
+    @Test func theLoginWindowIsNoPrompt() throws {
+        let login = window(id: 5, pid: 200, bundleID: "com.apple.SecurityAgent", layer: 0)
+        run.show([login], session: .loginWindow)
+        let events = try run.look()
+        #expect(names(events) == ["ready"])
+        #expect(isIncomplete(events.first, "login-window"))
+        run.show([])
+        #expect(names(try run.look()) == ["ready"])
+        #expect(run.reader.isComplete)
+        run.show([login], session: .loginWindow)
+        #expect(names(try run.look()) == ["blind", "ready"])
+    }
+
+    /// A lock had hidden it, and its program ended with the switch. The listing is not
+    /// complete, so it does not say that the prompt is gone.
+    @Test func aHiddenPromptThatEndsWithTheSwitchClears() throws {
+        run.show([alert])
+        _ = try run.look()
+        run.view = ScreenView(windows: [], isLocked: true)
+        _ = try run.look()
+        run.processes.processes[100] = nil
+        run.show([], session: .behind)
+        #expect(names(try run.look()) == ["cleared", "blind", "ready"])
+        #expect(run.reader.open.isEmpty)
+    }
+
     // MARK: - A slow log
 
     /// Nothing waits for a read, and its result still finds its prompt.
@@ -272,12 +340,12 @@ import WindowKit
                             permission: text, accessing: process(parents: true), requesting: process(parents: false),
                             responsible: process(parents: false))
         var watch = PromptWatch(bootSession: "BOOT"), reader = EventReader()
-        let line = try #require(try watch.events(for: [prompt], isComplete: true, at: .now).first).line()
+        let line = try #require(try watch.events(for: [prompt], gap: nil, at: .now).first).line()
         #expect(line.count > 30_000)
         try reader.read(String(decoding: line.dropLast(), as: UTF8.self))
         var long = prompt
         long.accessing?.path = String(repeating: "a", count: 2049)
-        #expect(try PromptWatch(bootSession: "B").copy { $0.events(for: [long], isComplete: true, at: .now)[0].accessing?.path } == nil)
+        #expect(try PromptWatch(bootSession: "B").copy { $0.events(for: [long], gap: nil, at: .now)[0].accessing?.path } == nil)
     }
 
     @Test func aNameIsPlainText() {

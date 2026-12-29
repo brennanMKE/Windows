@@ -18,7 +18,7 @@ The reference for the output of `promptwatch`, format version 1. It began as the
 
 `--json` is required. There is no other format yet.
 
-It needs no environment variables, no home folder and no terminal, but it must run in the login session of the user whose screen it looks at. The windows need no permission. The log, which tells who asks, needs an administrator's account. For other users, prompts have only what the window tells.
+It needs no environment variables, no home folder and no terminal, but it must run as the user whose screen it looks at, while that user is logged in there. An SSH login of that user will do. [Other sessions](#other-sessions-and-the-login-window) has the details. The windows need no permission. The log, which tells who asks, needs an administrator's account. For other users, prompts have only what the window tells.
 
 ### Exit codes
 
@@ -26,7 +26,7 @@ It needs no environment variables, no home folder and no terminal, but it must r
 |---|---|
 | 0 | At least one prompt is open. It can be one with the confidence `possible` |
 | 1 | None is open |
-| 2 | That cannot be told: the windows could not be listed, or the screen is locked and no prompt is seen |
+| 2 | That cannot be told: the windows could not be listed, or no prompt is seen and the screen is locked or shows another session or the login window |
 | 64 | Wrong usage |
 
 | `watch` | |
@@ -63,7 +63,7 @@ Each event is one JSON object on a line of its own, in UTF-8 and under 64 KiB. I
 | `confidence` | `appeared`, `updated` | `certain`, or `possible` if it can also be an ordinary alert |
 | `permission` | `appeared`, `updated` | macOS's own name for what is asked for |
 | `state` | `appeared`, `updated` | `visible`, or `unknown` if it cannot be told whether the prompt is still open |
-| `reason` | with the state `unknown`, `blind`, and `ready` if not complete | `screen-locked` or `cannot-list-windows` |
+| `reason` | with the state `unknown`, `blind`, and `ready` if not complete | `screen-locked`, `cannot-list-windows`, `session-not-in-front` or `login-window` |
 | `window` | `appeared` | `number`, `ownerPid` and `ownerStart` of the window and the program that draws it |
 | `accessing`, `requesting`, `responsible` | `appeared`, `updated` | [Who asks](#processes) |
 | `complete` | `ready` | `false` if there can be prompts that are not listed. Missing otherwise |
@@ -74,9 +74,9 @@ Each event is one JSON object on a line of its own, in UTF-8 and under 64 KiB. I
 - **`updated`**: more is known about a prompt, or its state has changed. It has only the fields that changed. A process is always sent whole. With `"state":"visible"`, an earlier `reason` no longer counts.
 - **`cleared`**: the prompt was seen to be gone, whatever the answer was. It is never sent only because the screen was locked.
 - **`ready`**: every prompt that is open has just been listed as `appeared`. An ID that was not listed is gone, and may get no `cleared`: nobody saw it go. With `"complete":false` that does not hold: unlisted ones may still be open.
-- **`blind`**: the windows cannot be listed, so nothing is known until the next `ready`. An empty screen is not `blind`.
+- **`blind`**: the windows cannot be listed, so nothing is known until the next `ready`. An empty screen is not `blind`. With the reason `session-not-in-front` or `login-window`, the windows on the screen are now those of another session, and a `ready` with `"complete":false` follows at once.
 
-Everything is listed again, with the same IDs, before each `ready`. That comes at the start, after `blind`, and when an incomplete state ends, which is at the unlock. So `appeared` with an ID that you know replaces what you have and is not a new prompt.
+Everything is listed again, with the same IDs, before each `ready`. That comes at the start, after `blind`, and when an incomplete state ends, which is at the unlock or when the session is in front again. So `appeared` with an ID that you know replaces what you have and is not a new prompt.
 
 **What was listed** is the unbroken run of `appeared` lines right before `ready`. Do not count from the previous `ready`: a prompt can have appeared since then, become `unknown` and be gone.
 
@@ -149,6 +149,24 @@ On macOS 26, prompts stay in the window list when the screen locks or the displa
 - At the unlock everything is listed again, and then comes a `ready` without `complete`. If a prompt is still missing then, that takes up to 10 seconds, in case its window comes back.
 
 The screen saver counts as a lock if macOS says so, and so does a display that sleeps.
+
+## Other sessions and the login window
+
+With fast user switching, several users are logged in and the screen shows one of their sessions. Each session has windows of its own, and `promptwatch` sees only those of one session. Tested on macOS 26.6.2:
+
+| `promptwatch` runs | While | It sees | `check` without a prompt |
+|---|---|---|---|
+| in a user's session, or over SSH as that user | the session is in front | all prompts of that session | 1 |
+| the same | another session or the login window is in front | the prompts of its own session, not those on the screen | 2, `session-not-in-front` |
+| over SSH as a user who is not logged in on the screen, also with `sudo` | always, also if nobody is logged in | nothing | 2, `blind` with `cannot-list-windows` |
+| as a daemon that launchd starts outside of any session, of root or of another account | a user's session is in front | all prompts of that session | 1 |
+| the same | the login window is in front, whether anyone is logged in or not | nothing | 2, `login-window` |
+| the same, started before the switch | another session is in front | nothing, until its first session is in front again | `watch` writes `blind` with `cannot-list-windows` |
+
+- **When its session goes behind,** `watch` writes `blind` with the reason `session-not-in-front`, lists its own prompts that are still open, and writes `ready` with `"complete":false` and the same reason. It goes on to tell of its own prompts. When the session is in front again, everything is listed once more, and then comes a `ready` without `complete`.
+- **In a session behind, macOS answers privacy requests itself,** with a refusal. That was tried for the camera, contacts and the Desktop folder. One that was open gets a `cleared` at the switch. Passwords, keychain items and Accessibility wait on, and are `visible`, although nobody can see them until the session is back.
+- **`complete` is about one session.** Without `"complete":false`, no prompt is missing of the session on the screen. A prompt that waits in a session behind it is not reported, and nothing says so. To cover each user, run it once for each.
+- A user's session behind the login window counts as behind, not as `login-window`.
 
 ## A program for each event
 

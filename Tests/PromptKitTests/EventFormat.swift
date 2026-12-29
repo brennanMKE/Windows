@@ -23,6 +23,8 @@ struct EventReader {
                              "accessibility", "local-network", "gatekeeper", "keychain", "password",
                              "keychain-or-password", "privacy"]
 
+    static let reasons: Set = ["screen-locked", "cannot-list-windows", "session-not-in-front", "login-window"]
+
     mutating func read(_ line: String) throws {
         func require(_ condition: Bool, _ what: String) throws {
             guard condition else { throw Problem(description: "\(what): \(line)") }
@@ -35,6 +37,7 @@ struct EventReader {
         try require(Self.isTime(event["time"]), "time")
         guard let name = event["event"] as? String else { throw Problem(description: "no event: \(line)") }
         let id = event["id"] as? String
+        if let reason = event["reason"] { try require(Self.reasons.contains(reason as? String ?? ""), "reason") }
         func requireKeys(_ required: Set<String>, optional: Set<String> = []) throws {
             let keys = Set(event.keys)
             try require(required.isSubset(of: keys), "missing \(required.subtracting(keys))")
@@ -70,6 +73,7 @@ struct EventReader {
             try requireKeys(["v", "event", "time"], optional: ["complete", "reason"])
             (isReady, isBlind) = (true, false)
             isComplete = event["complete"] as? Bool ?? true
+            try require(isComplete == (event["reason"] == nil), "reason goes with incomplete")
             if isComplete {
                 gone.formUnion(Set(open.keys).subtracting(listed))
                 open = open.filter { listed.contains($0.key) }
