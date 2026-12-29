@@ -70,8 +70,7 @@ raised-while)
     behind_lock local-network PromptLab scripts/guest/promptlab.sh local-network
     behind_lock camera PromptLab scripts/guest/promptlab.sh camera
     behind_lock password PromptLab scripts/guest/promptlab.sh admin-password
-    pmset displaysleepnow
-    wait_for 20 has_shield || fail "the display did not go off"
+    display_off
     say "display off"
     behind_lock folder LabHost open -n -W ~/verify-bin/LabHost.app --args /bin/ls "$HOME/Desktop"
     for kind in contacts calendar camera microphone; do

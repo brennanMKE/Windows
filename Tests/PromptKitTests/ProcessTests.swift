@@ -8,7 +8,7 @@ import Testing
         RunningProcess(pid: pid, parent: parent, start: start, path: path)
     }
     private func resolve(_ logged: LoggedProcess, _ table: [RunningProcess]) -> PromptProcess {
-        logged.resolved(at: date, in: ProcessTable(table), withParents: true)
+        logged.resolved(at: LoggedTime(date: date), in: ProcessTable(table), withParents: true)
     }
 
     @Test func theRunningProcessAddsItsStartAndParents() {
@@ -83,6 +83,91 @@ import Testing
         #expect(SystemProcesses().process(1)?.start != nil)
         #expect(SystemProcesses().process(0) == nil)
         #expect(SystemProcesses().process(-5) == nil)
+    }
+}
+
+/// The Mac has run for 100 s when a request is logged. The clock was a minute ahead before that,
+/// so all that started before it seem to have started after it.
+@Suite struct ProcessesAfterAClockChangeTests {
+    private let asked = LoggedTime(date: Date(timeIntervalSince1970: 1_000), uptime: 100)
+
+    /// `second` is when it started, by the uptime. macOS tells it only of the user's own.
+    private func running(_ pid: Int32, parent: Int32 = 1, serial: UInt64, parentSerial: UInt64 = 1, second: TimeInterval,
+                         isOwn: Bool = true, clock: TimeInterval = 60) -> RunningProcess {
+        RunningProcess(pid: pid, parent: parent, start: Int64((900 + second + clock) * 1_000_000), path: nil,
+                       serial: serial, parentSerial: parentSerial, startUptime: isOwn ? second...second : nil)
+    }
+    private func resolve(_ pid: Int32, _ table: [RunningProcess], at time: LoggedTime? = nil) -> PromptProcess {
+        LoggedProcess(pid: pid).resolved(at: time ?? asked, in: ProcessTable(table), withParents: true)
+    }
+
+    @Test func anOlderProcessKeepsItsStartAndParents() {
+        // The program was started after the clock was set, and the shell before.
+        let found = resolve(9, [running(9, parent: 8, serial: 30, parentSerial: 20, second: 99, clock: 0),
+                                running(8, parent: 7, serial: 20, parentSerial: 10, second: 90),
+                                running(7, serial: 10, second: 80, isOwn: false)])
+        #expect(found.start == 999_000_000)
+        #expect(found.parents == [.init(pid: 8, start: 1_050_000_000), .init(pid: 7, start: 1_040_000_000)])
+        #expect(found.parentsComplete == nil)
+        #expect(resolve(8, [running(8, serial: 20, second: 90)]).start == 1_050_000_000)
+    }
+
+    /// As `sandboxd` or `login`, of which macOS does not tell when they started.
+    @Test func aProcessOfRootIsOlderThanOneWithAHigherNumber() {
+        let root = running(9, serial: 20, second: 90, isOwn: false)
+        #expect(resolve(9, [root, running(8, serial: 21, second: 99)]).start == root.start)
+        // These say nothing: one with a lower number, and one that started later.
+        #expect(resolve(9, [root, running(8, serial: 19, second: 80), running(7, serial: 22, second: 101)]).start == nil)
+        #expect(resolve(9, [root]).start == nil)
+    }
+
+    /// The clock was set back after the request, so the time of day would allow each of them.
+    @Test func aPIDThatWasTakenOverGivesNothing() {
+        var time = asked
+        time.clockWasSet = true
+        let own = running(9, serial: 20, second: 110, clock: -60)
+        #expect(resolve(9, [own], at: time) == PromptProcess(pid: 9))
+        #expect(resolve(9, [own]) == PromptProcess(pid: 9))
+        let root = running(9, serial: 20, second: 110, isOwn: false, clock: -60)
+        #expect(resolve(9, [root, running(8, serial: 19, second: 99)], at: time) == PromptProcess(pid: 9))
+        // Without the change there is no reason to doubt it.
+        #expect(resolve(9, [running(9, serial: 20, second: 90, isOwn: false, clock: 0)]).start == 990_000_000)
+    }
+
+    /// Another process has the parent's PID now. By the time of day it would be old enough.
+    @Test func aParentIsTheOneThatStartedTheProcess() {
+        let child = running(9, parent: 8, serial: 30, parentSerial: 20, second: 90)
+        let found = resolve(9, [child, running(8, serial: 40, second: 95, clock: -60)])
+        #expect(found.parents == [])
+        #expect(found.parentsComplete == false)
+    }
+
+    /// After a sleep, the start is known only roughly. Then the time of day counts, if nobody set it.
+    @Test func aRangeThatHoldsTheRequestDoesNotDecide() {
+        func slept(clock: TimeInterval) -> RunningProcess {
+            var process = running(9, serial: 20, second: 90, clock: clock)
+            process.startUptime = 40...140
+            return process
+        }
+        #expect(resolve(9, [slept(clock: 0)]).start != nil)
+        #expect(resolve(9, [slept(clock: 60)]).start == nil)
+        var time = asked
+        time.clockWasSet = true
+        #expect(resolve(9, [slept(clock: 0)], at: time).start == nil)
+    }
+
+    /// What this macOS really tells, also of the processes of others.
+    @Test func theKernelNumbersProcessesInOrder() throws {
+        let processes = SystemProcesses()
+        let own = try #require(processes.process(getpid())), parent = try #require(processes.process(getppid()))
+        #expect(own.parentSerial == parent.serial)
+        let uptime = Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9
+        #expect(try #require(own.startUptime).lowerBound < uptime)
+        #expect(try #require(own.startUptime).upperBound <= uptime + 0.1)
+        let first = try #require(processes.process(1))
+        #expect(first.serial == 1)
+        #expect(first.startUptime == nil || getuid() == 0)
+        #expect(processes.pids.contains(getpid()) && processes.pids.contains(1))
     }
 }
 

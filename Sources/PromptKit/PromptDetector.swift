@@ -43,6 +43,13 @@ public struct PromptDetector {
         func seconds(until request: PromptRequest) -> TimeInterval {
             request.shownUptime.map { $0 - uptime } ?? request.shown.timeIntervalSince(date)
         }
+
+        /// When the request was logged, for a look at its processes at this moment.
+        func time(of request: PromptRequest) -> LoggedTime {
+            // Both clocks go on alike unless the time of day is set. Small corrections do not count.
+            let wasSet = request.shownUptime.map { abs(date.timeIntervalSince(request.shown) - (uptime - $0)) > 1 }
+            return LoggedTime(date: request.shown, uptime: request.shownUptime, clockWasSet: wasSet ?? false)
+        }
     }
 
     private struct State {
@@ -299,14 +306,20 @@ public struct PromptDetector {
             } else if candidates.count > fitting.count {
                 // Each window has one of the requests, so what they agree on is true of it.
                 for window in fitting {
-                    states[window.key]!.prompt.adopt(commonIn: candidates.filter { fits(window.key, window.value, $0) }, in: processes)
+                    let candidates = candidates.filter { fits(window.key, window.value, $0) }
+                    guard let first = candidates.first else { continue }
+                    states[window.key]!.prompt.adopt(commonIn: candidates, at: time(of: first), in: processes)
                 }
             }
         }
     }
 
+    private func time(of request: PromptRequest) -> LoggedTime {
+        Moment(date: now(), uptime: uptime()).time(of: request)
+    }
+
     private mutating func assign(_ request: PromptRequest, to window: Window) {
-        states[window]!.prompt.adopt(commonIn: [request], in: processes)
+        states[window]!.prompt.adopt(commonIn: [request], at: time(of: request), in: processes)
         states[window]!.key = request.key
         states[window]!.isComplete = request.isComplete
     }
@@ -314,7 +327,7 @@ public struct PromptDetector {
 
 extension Prompt {
     /// Takes over what is the same in all of the requests.
-    fileprivate mutating func adopt(commonIn requests: [PromptRequest], in processes: some ProcessSource) {
+    fileprivate mutating func adopt(commonIn requests: [PromptRequest], at time: LoggedTime, in processes: some ProcessSource) {
         guard let first = requests.first else { return }
         func common<Value: Equatable>(_ value: (PromptRequest) -> Value?) -> Value? {
             requests.allSatisfy { value($0) == value(first) } ? value(first) : nil
@@ -323,7 +336,7 @@ extension Prompt {
         if let kind = common(\.kind) { self.kind = kind }
         permission = common(\.permission) ?? permission
         func resolve(_ process: (PromptRequest) -> LoggedProcess?, withParents: Bool = false) -> PromptProcess? {
-            common(process)?.resolved(at: first.shown, in: processes, withParents: withParents)
+            common(process)?.resolved(at: time, in: processes, withParents: withParents)
         }
         // A command can end at any moment, so it comes first.
         accessing = resolve(\.accessing, withParents: true) ?? accessing

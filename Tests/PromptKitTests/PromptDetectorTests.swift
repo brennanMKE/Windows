@@ -157,6 +157,33 @@ import WindowKit
         #expect(try detector.look().map(\.confidence) == [.possible])
     }
 
+    /// The clock is set back before the request or after it, and the program is older than both.
+    @Test(arguments: [true, false]) func aClockThatIsSetTakesNoStartAway(_ isBefore: Bool) throws {
+        let start = Int64(clock.date.timeIntervalSince1970 * 1_000_000)
+        processes.processes[10] = RunningProcess(pid: 10, parent: 1, start: start, path: "/Applications/A",
+                                                 startUptime: clock.uptime...clock.uptime)
+        clock.advance(5)
+        if isBefore { clock.set(by: -60) }
+        log.recorded = ask("10.1", "kTCCServiceCamera", "A", 10)
+        if !isBefore { clock.set(by: -60) }
+        screen.windows = [window()]
+        var detector = detector()
+        #expect(try detector.check().map(\.accessing?.start) == [start])
+    }
+
+    /// A PID that was taken over after the request. The clock was set back, so its start seems older.
+    @Test func aClockThatIsSetHidesNoReusedPID() throws {
+        log.recorded = ask("10.1", "kTCCServiceCamera", "A", 10)
+        clock.set(by: -60)
+        clock.advance(5)
+        processes.processes[10] = RunningProcess(pid: 10, parent: 1, start: Int64(clock.date.timeIntervalSince1970 * 1_000_000), path: "/Applications/A")
+        screen.windows = [window()]
+        var detector = detector()
+        let prompt = try #require(try detector.check().first)
+        #expect(prompt.kind == .camera && prompt.accessing?.name == "A")
+        #expect(prompt.accessing?.start == nil && prompt.accessing?.parents == nil)
+    }
+
     /// The log does not always say that a request has ended.
     @Test func aRequestWhoseWindowIsGoneIsNotUsedAgain() throws {
         log.recorded = ask("10.1", "kTCCServiceCamera", "A", 10)

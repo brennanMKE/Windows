@@ -149,6 +149,17 @@ macOS tells up to three processes apart. They are the same when an app asks for 
 - **Local Network:** `lab-tool`, started by LabHost, got no prompt in three tries of 45 to 86 seconds, and no refusal either. Neither `nehelper` nor `mDNSResponder` logged anything about it. An app that asks for itself gets the prompt at once. Whether a real terminal behaves the same is not known.
 - The names, IDs and paths come from the log or the running process. They are claims, not proof.
 
+A PID in the log can belong to another process by the time that it is looked up. The start time that the kernel gives (`p_starttime`) is by the clock of that moment, and stays when the clock is set. So after a change it does not tell which came first. PromptKit takes the start time and the parents only if the process is known to have started before its request:
+
+| What is compared | Known for |
+|---|---|
+| `ri_proc_start_abstime` of `proc_pid_rusage` with the log's `machTimestamp`. Neither changes with the clock. The first does not count the time asleep, so after a sleep it is a range | the user's own processes. For others it fails with `EPERM` |
+| the start time with the log's time of day, unless the clock was set after the request | all |
+| the kernel's number of the process (`PROC_PIDUNIQIDENTIFIERINFO`, not in the public headers) with the numbers of those that started before the request, going by the first row. A process with a lower number than one of these is older | all, also of root and other users |
+| for a parent, the number that the child has for it | all |
+
+The number goes up by one with each process, stays after an `exec`, and no other process gets it again until the next start of the Mac. That was so for all processes on macOS 26.6.2 and macOS 27.0, and their order was the order of `ri_proc_start_abstime`.
+
 Where the processes are in the log:
 
 | Kind | Line |
@@ -310,5 +321,5 @@ Tested on 2026-12-29 with macOS 26.6.2, by hand in a VM with two users logged in
 | Screen Sharing as another user, which gives that user a session without a screen | Not tried. |
 | Other sessions on macOS 27 | There is no image. The two keys of the session dictionary are there and were read once on such a Mac, in front. |
 | A Mac that has slept | The VM does not sleep. PromptKit takes for granted that the log's `machTimestamp` counts the time asleep, as its own clock does. If not, a prompt after a sleep may get no name. |
-| A program that started before the clock was set back, and asks right after it | Going by the code, its start time and parents can be missing. The kind and the logged name stay. |
+| A clock that is set after the Mac has slept | Going by the code, a program that started before that can lose its start time and parents, as only a range is known for its start. The kind and the logged name stay. |
 | An ordinary alert behind a locked screen, and Gatekeeper's first start and damaged dialogs there with the live detector | The scenarios raise only the blocked dialog there. The other two are covered by recorded samples. |

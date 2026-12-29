@@ -6,7 +6,8 @@
 #                            `promptwatch check` and its exit codes
 #   promptwatch.sh two       two prompts at once, and one more while the log is slow
 #   promptwatch.sh lock      a lock and an unlock, and `check` behind a lock
-#   promptwatch.sh clock     the time of day goes back while a prompt is up
+#   promptwatch.sh clock     the time of day goes back while a prompt is up, and while a
+#                            program runs that asks after it
 #   promptwatch.sh sessions  the login window comes to the front, seen from the session
 #                            behind it and from daemons
 #   promptwatch.sh ends      how it ends, and that nothing is left behind
@@ -266,7 +267,38 @@ clock)
     say "named by check"
     set_clock 60
     dismiss_all
-    result="a prompt from before a clock change is named"
+
+    # Programs from before the change that ask after it. Going by the time of day, each
+    # started after its request, and the shell after its own child.
+    before_the_change() { # KIND_OF_ASKER SCRIPT...
+        local asker=$1 go=$out/go-$1
+        shift
+        start open -n -W ~/verify-bin/LabHost.app --args "$@" "$go"
+        wait_for 10 test -e "$go.ready" || fail "$asker did not start"
+        sleep 1
+        set_clock -60
+        touch "$go"
+        wait_for 20 is_up || fail "no prompt for $asker"
+        checked 0
+        # shellcheck disable=SC2016
+        events '.[0] | .kind == "folder" and .confidence == "certain" and .responsible.name == "LabHost"
+            and all(.accessing, .requesting, .responsible; .start != null)
+            and (.accessing | has("parentsComplete") | not)
+            and (.responsible.pid as $host | any(.accessing.parents[]; .pid == $host))' >/dev/null ||
+            fail "$asker has no start or parents: $(cat "$dir/events")"
+        say "$asker: $(events '.[0].accessing | "\(.name) with \(.parents | length) parents"')"
+        set_clock 60
+        dismiss_all
+    }
+    # shellcheck disable=SC2016
+    before_the_change program /usr/bin/perl -e '
+        open my $ready, ">", "$ARGV[0].ready"; close $ready;
+        select undef, undef, undef, 0.1 until -e $ARGV[0];
+        opendir my $folder, "$ENV{HOME}/Desktop"'
+    # shellcheck disable=SC2016
+    before_the_change shell /bin/bash -c '
+        touch "$0.ready"; until [[ -e $0 ]]; do sleep 0.1; done; /bin/ls ~/Documents; exit $?'
+    result="a prompt from before a clock change is named, and so is a program with its parents"
     ;;
 
 sessions)

@@ -62,10 +62,18 @@ lock_screen() { # vm-screen checks for a VM too
     wait_for 10 is_locked || fail "the screen did not lock"
 }
 has_shield() { windows --json | jq -e 'any(.[]; .title == "Display 1 Shield")' >/dev/null; }
+# Whatever declares the user active, at that moment or just after it, keeps the display on or
+# turns it on again. So ask once more, and say who it was.
 display_off() {
     [[ $(/usr/sbin/sysctl -n kern.hv_vmm_present) == 1 ]] || exit 2
     pmset displaysleepnow
-    wait_for 10 has_shield || fail "the display did not go off"
+    if ! wait_for 10 has_shield; then
+        say "the display is still on, once more"
+        pmset -g assertions
+        pmset -g log | grep -E "Display is turned|UserIsActive" | tail -20
+        pmset displaysleepnow
+        wait_for 10 has_shield || fail "the display did not go off"
+    fi
     is_locked || fail "the display is off and the screen is not locked"
 }
 display_on() {

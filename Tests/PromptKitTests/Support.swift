@@ -12,6 +12,7 @@ final class ProcessTable: ProcessSource, @unchecked Sendable {
     }
 
     func process(_ pid: Int32) -> RunningProcess? { processes[pid] }
+    var pids: [Int32] { Array(processes.keys) }
 }
 
 /// A log that a test makes up. Counts the reads.

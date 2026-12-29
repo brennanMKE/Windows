@@ -1,5 +1,6 @@
 # A prompt is named although the time of day goes back before its window is seen, as when
-# macOS corrects the clock after a restart.
+# macOS corrects the clock after a restart. A program that started before that and asks
+# after it has its start time and its parents.
 test: scripts/guest/promptwatch.sh clock
 within: 150
 sip: yes
