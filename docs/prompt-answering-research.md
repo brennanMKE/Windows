@@ -5,8 +5,8 @@ Research for milestone M6. It is no decision to build anything. No tool of this 
 | Part | Issue | State |
 |---|---|---|
 | [Reading](#reading) the text and the buttons | [0027](../issues/0027.md) | done |
-| Pressing the buttons | [0028](../issues/0028.md) | not started |
-| A safe design | [0029](../issues/0029.md) | not started |
+| [Pressing](#pressing) the buttons | [0028](../issues/0028.md) | done |
+| A safe design | [0029](../issues/0029.md) | [written](prompt-answering-design.md), for the user to decide on |
 
 ## Reading
 
@@ -116,3 +116,45 @@ With the picture doubled, 12 of the 14 prompts agreed. The two that did not are 
 ### To repeat it
 
 `scripts/verify.sh --dir scripts/scenarios/research`, about ten minutes. For each prompt, `PromptReader` leaves `report.json` and a picture of the prompt's window in `build/vm/`. It runs only in a VM, presses nothing, and is not installed.
+
+## Pressing
+
+Tested on 2026-12-31 in the same kind of VM, with SIP on. The helper held Accessibility. Each case ran once. What counts is the answer that the asking app got, not that the window closed.
+
+**With the screen unlocked, macOS protects no prompt from a program that holds Accessibility.** What stops a press is a password, a lock, or a kind without an allowing button. Nothing tells the asking app or the user that no person pressed.
+
+| Kind | Allow | Deny |
+|---|---|---|
+| Camera, Microphone, Contacts, Calendar, Folder, Automation | works: `granted` | works: `denied` |
+| Local Network | works: the log says `User responded with local network: 1` | works: `denied` |
+| Accessibility request | **unsupported.** The button only opens System Settings, where a switch would have to be changed. It was not pressed | works: the window closes. The app is told nothing |
+| Keychain item | **unsupported**, needs the password. Without it, `Allow` does nothing and the prompt stays. `Always Allow` was not tried | works: `denied` |
+| Administrator password | **unsupported**, needs the password. Without it, `OK` does nothing and the prompt stays | works: `denied` |
+| Gatekeeper, first start | works: macOS logs `Acknowledge` and lets the app start. The sample is a copy of FileMerge, which then crashed outside of Xcode; there was a crash report only after `Open` | works: macOS logs `Cancel`, and the app is ended |
+| Gatekeeper, blocked and damaged | **there is no such button** | works: `Done` and `Cancel` close it. `Move to Trash` was not tried |
+
+- All of this is the same for a press through Accessibility (`AXPress`) and for a simulated mouse click. For Local Network only the press was tried.
+- **Behind a lock nothing could be pressed.** No button can be found there. One that was found before the lock gave the error -25202 (invalid element), and a click at its old place reached nothing. The request went on waiting.
+- No password was typed and no switch was changed.
+
+### When the prompt changes before the press
+
+Just before the press, the helper reads the prompt again: window ID, owner process, all texts, and all buttons with their places. If anything differs, it presses nothing. That took 16 to 78 ms.
+
+| Between the first look and the press | With the check | Without it |
+|---|---|---|
+| the camera's prompt was replaced by the microphone's | nothing pressed | **a click at the old place allowed the microphone.** A button found in the old window gave the error -25202, and nothing was pressed |
+| the same words again, in a new window | nothing pressed | not tried |
+| the screen was locked | nothing pressed | nothing happened, see above |
+
+- **Never click at a place.** Prompts of one size have the same buttons at the same place. Pressing a button that was found through Accessibility is bound to its window.
+- **The same words do not mean the same prompt.** Only the window ID told the second request from the first. The program behind it is known from the log for each window ID, so it does not have to be read again, which would take a second or more.
+- **A gap remains** between the check and the press: 0.2 to 19 ms for the presses that worked. In that time a replaced window makes the press fail, going by the one case above. That was not shown for a change inside the same window, which was never seen.
+
+### Not tested
+
+- A helper without Accessibility. macOS is expected to refuse it, but the image grants it to the guest agent.
+- macOS 27, other languages, and other versions of macOS 26. macOS may protect prompts better later.
+- Several runs, or a busy Mac.
+
+To repeat it: `scripts/verify.sh --dir scripts/scenarios/research pressing-gatekeeper pressing-changed pressing-allow pressing-deny`, about 20 minutes. `prompt-press` is compiled for the VM only and refuses to run elsewhere.

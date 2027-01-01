@@ -1,0 +1,6 @@
+# Whether a helper can press the buttons of a prompt: deny. Research for issue 0028, in a VM
+# only. scripts/guest/pressing.sh says what each part does.
+test: scripts/guest/pressing.sh deny
+within: 600
+sip: yes
+fresh-clone: yes
