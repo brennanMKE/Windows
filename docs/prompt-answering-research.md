@@ -12,13 +12,15 @@ Research for milestone M6. It is no decision to build anything. No tool of this 
 
 Tested on 2026-12-31 in a VM with macOS 26.6.2, in English, with SIP on and one display without Retina. Each of the 14 prompts was real and was raised once in each state.
 
-**On a clear screen everything can be read. Behind a lock nothing can, except what the log says.**
+**On a clear screen everything can be read. Behind a lock Accessibility reads nothing, and the log still says what it says.**
+
+> **Corrected on 2027-01-01:** this run found no picture behind a lock, and said that the lock was the reason. It was most likely the display, which goes off soon after the lock. With the display on, pictures of prompts behind a lock work. See [screen-pictures.md](screen-pictures.md).
 
 | | Screen unlocked | Screen locked |
 |---|---|---|
 | Accessibility | full text and every button, for all 14 | nothing: the application comes back in place of its windows |
-| Picture of the prompt's window | all 14 | none: `could not create image from window`, also with the display off |
-| Text recognition (Vision) | right for all 14 with the picture doubled and no language correction | nothing to read |
+| Picture of the prompt's window | all 14 | none in this run: `could not create image from window`. With the display on it works |
+| Text recognition (Vision) | right for all 14 with the picture doubled and no language correction | nothing to read in this run |
 | System log, through PromptKit | kind for all 14, and the name in the prompt for 12 | the same |
 
 ### By kind, unlocked
@@ -76,12 +78,12 @@ A person looking at the picture would be deceived by the first three rows too. S
 |---|---|---|---|
 | Gives | exact text, buttons and their places | what a person sees | who asks for what, with process, path and start time |
 | Needs | Accessibility, which also lets its holder press buttons and read other apps | Screen Recording, such as `shotd` has | an administrator's account |
-| Behind a lock | nothing | nothing | everything it has otherwise |
+| Behind a lock | nothing | the same, but only while the display is on | everything it has otherwise |
 | Can be wrong | the app's own sentence is part of it | lookalikes, lost spaces, extra signs | names are claims. It may name nobody, or only an ID. It comes a second or two after the window |
 
 ### Which source to rely on
 
-1. **Who asks, and for what: the log**, as `promptwatch` tells already. It is the only source behind a lock, and the only one that tells the process.
+1. **Who asks, and for what: the log**, as `promptwatch` tells already. It is the only source that works behind a lock with the display off, and the only one that tells the process.
 2. **What the prompt says: Accessibility.** It is exact.
 3. **The picture is for the person** to look at, and recognition is a check of the two. Its text is never shown as the name of a program without one of the others.
 

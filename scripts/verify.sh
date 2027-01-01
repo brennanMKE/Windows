@@ -45,11 +45,13 @@
 #                forgets the answer. Accessibility, ScreenCapture and the like
 #                need the bundle ID, because the scripts use those grants.
 #   fresh-clone  optional: yes if it needs a clone of its own
+#   display      optional: WIDTHxHEIGHT of the screen, if not the image's own. Only with
+#                `fresh-clone: yes`
 #
 # A case with more steps than that has `test` instead of `trigger` and `kind`: a
 # command that does and checks everything. It passes if the command exits 0 within the
-# time limit, and its last line is reported. Only within, sip, reset and fresh-clone go
-# with it, and --detector does not count for it.
+# time limit, and its last line is reported. Only within, sip, reset, fresh-clone and
+# display go with it, and --detector does not count for it.
 #
 # The detector prints {"prompts": [{"kind": "...", "program": "...", "confidence":
 # "...", "accessing": {"pid": N, "start": N, "name": "...", "parents": [{"pid": N}]},
@@ -168,10 +170,10 @@ for name in ${names[@]+"${names[@]}"}; do
         [inputs | select(test("^\\s*(#|$)") | not)
             | capture("^(?<key>[a-z-]+):\\s*(?<value>.*\\S)\\s*$") // error("cannot read: \(.)")]
         | from_entries
-        | . as $all | (keys - ["trigger", "kind", "program", "confidence", "accessing", "requesting", "responsible", "text", "cause", "within", "sip", "reset", "fresh-clone", "test"]) as $unknown
+        | . as $all | (keys - ["trigger", "kind", "program", "confidence", "accessing", "requesting", "responsible", "text", "cause", "within", "sip", "reset", "fresh-clone", "display", "test"]) as $unknown
         | if $unknown != [] then error("unknown: \($unknown | join(", "))")
-          elif .test then (if keys - ["test", "within", "sip", "reset", "fresh-clone"] != []
-              then error("only within, sip, reset and fresh-clone go with test") else . end)
+          elif .test then (if keys - ["test", "within", "sip", "reset", "fresh-clone", "display"] != []
+              then error("only within, sip, reset, fresh-clone and display go with test") else . end)
           elif (.trigger and .kind) | not then error("trigger and kind are required")
           elif (.kind == "none") == has("program") then error("program goes with a kind other than none")
           elif .kind == "none" and any("text", "cause", "confidence", "accessing", "requesting", "responsible"; . as $key | $all | has($key))
@@ -185,6 +187,8 @@ for name in ${names[@]+"${names[@]}"}; do
           elif (.within // "" | test("^[1-9][0-9]*$")) | not then error("within must be whole seconds")
           elif (.sip | IN("yes", "no")) | not then error("sip must be yes or no")
           elif (."fresh-clone" // "no" | IN("yes", "no")) | not then error("fresh-clone must be yes or no")
+          elif (.display // "1x1" | test("^[1-9][0-9]*x[1-9][0-9]*$")) | not then error("display must be WIDTHxHEIGHT")
+          elif has("display") and ."fresh-clone" != "yes" then error("display needs fresh-clone: yes")
           else . end' "$src/$dir/$name.scenario" >"$out/$name/scenario.json" ||
         usage_error "$dir/$name.scenario is not a valid scenario"
     pending+=("$name")
@@ -268,6 +272,8 @@ pending=("${queue[@]}")
 while ((${#pending[@]})); do
     name=${pending[0]}
     [[ $(field "$name" fresh-clone) == yes ]] && vm_ready=''
+    VM_DISPLAY=$(field "$name" display)
+    [[ $VM_DISPLAY == no ]] && VM_DISPLAY=
     need_vm "$(field "$name" sip)" || give_up INFRA "the VM did not start"
     pending=(${pending[@]+"${pending[@]:1}"})
     run_scenario "$name"

@@ -1,0 +1,7 @@
+# Sizes of pictures, and whether small text can be read. Research for issue 0039, in a VM only: it passes if
+# the pictures could be tried, whatever they show. scripts/guest/picturing.sh says more.
+test: scripts/guest/picturing.sh formats
+within: 900
+sip: no
+fresh-clone: yes
+display: 3200x2000

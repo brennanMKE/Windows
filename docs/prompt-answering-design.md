@@ -4,7 +4,7 @@ For Brennan, from [issue 0029](../issues/0029.md), 2026-12-31. Nothing here is b
 
 ## What the research found
 
-- **No approval behind a lock.** There, neither the text nor the picture of a prompt can be read, and no button can be pressed.
+- **No approval behind a lock.** There, Accessibility cannot read a prompt and no button can be pressed. A picture of it is possible only while the display is on (corrected on 2027-01-01, see [screen-pictures.md](screen-pictures.md)).
 - **No approval when the sources disagree.** The log says who asks, and Accessibility says what the prompt says. If they do not fit, or one is missing, nothing is pressed.
 - **The picture is for the person.** Text recognition reads `TerminaI` as `Terminal` with full confidence, so it decides nothing. A person is deceived by such a name too.
 - **macOS does not protect unlocked prompts from a program with the Accessibility permission.** It could press Allow for the camera, the microphone, folders, contacts, calendars, automation and the local network, and Open for the first start of a downloaded app. The app that asked gets the same answer as from a person.

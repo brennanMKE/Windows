@@ -1,0 +1,6 @@
+# What a picture shows of each kind of prompt. Research for issue 0039, in a VM only: it passes if
+# the pictures could be tried, whatever they show. scripts/guest/picturing.sh says more.
+test: scripts/guest/picturing.sh unlocked
+within: 600
+sip: yes
+fresh-clone: yes

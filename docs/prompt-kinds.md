@@ -22,7 +22,7 @@ What macOS shows and logs while a prompt waits for an answer. Everything here wa
 
 ## Windows
 
-Sizes are in points. "Locked" is the size when the prompt was raised behind a locked screen. A prompt that was up before the lock keeps its size.
+Sizes are in points. "Locked" is the size when the prompt was raised behind a locked screen whose display was off. With the display on, it has its full size there too (found on 2027-01-01, see [screen-pictures.md](screen-pictures.md)). A prompt that was up before the lock keeps its size.
 
 | Kind | Owner | Layer | Title | Size | Locked | Sample |
 |---|---|---|---|---|---|---|
@@ -43,7 +43,7 @@ Sizes are in points. "Locked" is the size when the prompt was raised behind a lo
 | Gatekeeper, blocked | `CoreServicesUIAgent` | 8 | empty | 260 × 300 | 4 × 4 | `gatekeeper-blocked`, `gatekeeper-blocked-again` |
 | Gatekeeper, damaged | `CoreServicesUIAgent` | 8 | empty | 260 × 280 | 4 × 4 | `gatekeeper-damaged` |
 
-Most of these heights depend on the text, which includes the app's name and its own explanation. Do not tell kinds apart by them. A lower limit on the size would miss prompts behind a locked screen.
+Most of these heights depend on the text, which includes the app's name and its own explanation. Do not tell kinds apart by them. A lower limit on the size would miss prompts while the display is off.
 
 | Owner | Bundle ID |
 |---|---|
@@ -200,7 +200,7 @@ Whether a request can belong to a window depends on which came first. PromptKit 
 - When the display is turned off, within a minute, a window titled `Display 1 Shield` follows, with the layer 2147483646. **Its owner is `Window Server`.**
 - `loginwindow` has those two windows only while the screen is locked. They were there 0.3 seconds after the lock, and gone after an unlock. Its log-out dialog has the layer 1000.
 - Prompts stay in the on-screen list: the five of `locked/raised-before` keep window ID, size and layer. So do the windows of ordinary apps, such as TextEdit, also with the display off. Only the Dock's bar leaves the list.
-- A prompt raised behind the lock gets its window and its log lines as usual. Windows of `UserNotificationCenter` and `CoreServicesUIAgent` stay tiny, as the table shows.
+- A prompt raised behind the lock gets its window and its log lines as usual. Windows of `UserNotificationCenter` and `CoreServicesUIAgent` stay tiny, as the table shows, until the display is on.
 - Accessibility returns the application itself instead of its windows, so the text and the buttons cannot be read and nothing can be refused.
 - These samples were ended by killing the programs that draw prompts, as `endedBy` says.
 - **Turning the display off locks the screen at once** in the VM (`pmset displaysleepnow`), with the same signs. The VM asks for no password after sleep, so waking the display (`caffeinate -u`) unlocks it again. A lock by `vm-screen lock` stays, and only a password would end it.

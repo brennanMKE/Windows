@@ -5,7 +5,8 @@
 #
 #   vm_init                      traps, run ID, sweep of dead runs' clones
 #   vm_start SHARE_DIR           lease, clone, boot; SHARE_DIR is read-only in
-#                                the guest at $VM_SHARE
+#                                the guest at $VM_SHARE. VM_DISPLAY, such as
+#                                3200x2000, gives this and later clones that screen
 #   vm_export_source REPO HEAD|working FILE   tar of the commit or the files now
 #   vm_exec SECONDS CMD...       run a command in the guest; 124 on timeout
 #   vm_exec_logged FILE SECONDS CMD...   the same, with output also in FILE
@@ -124,6 +125,9 @@ vm_clone() {
     vm_log "Cloning $golden to $VM_CLONE"
     VM_CREATED=1
     TART_NO_AUTO_PRUNE=1 tart clone "$golden" "$VM_CLONE" || return 1
+    if [[ -n ${VM_DISPLAY-} ]]; then
+        tart set "$VM_CLONE" --display "$VM_DISPLAY" || return 1
+    fi
     vm_boot
 }
 
@@ -277,7 +281,7 @@ vm_build_tools() {
         bin=$(swift build --package-path "$1" --scratch-path "$2" --show-bin-path) &&
         find "$bin" -maxdepth 1 -type f -perm +111 ! -name '*.*' ! -name PromptLab -exec cp {} "$3/" \; &&
         "$1/scripts/bundle-promptlab.sh" "$bin/PromptLab" "$3" || return 1
-    for tool in prompt-ui prompt-press vm-screen lab-host; do
+    for tool in prompt-ui prompt-press screen-picture vm-screen lab-host; do
         swiftc -O -target arm64-apple-macosx26.0 "$1/scripts/guest/$tool.swift" -o "$3/$tool" || return 1
     done
     "$1/scripts/bundle-promptlab.sh" "$3/lab-host" "$3" LabHost && rm "$3/lab-host" &&
