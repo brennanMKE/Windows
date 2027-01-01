@@ -1,0 +1,6 @@
+# Belfry reads promptwatch and tells its clients. Its two programs are not in this
+# package: scripts/verify.sh --dir scripts/scenarios/joint --with FOLDER belfry
+test: scripts/guest/belfry.sh
+within: 300
+sip: yes
+fresh-clone: yes

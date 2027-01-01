@@ -11,6 +11,8 @@
 #                   PromptProbe, which prints what PromptKit finds.
 #   --dir DIR       take scenarios from this folder of the package instead of
 #                   scripts/scenarios.
+#   --with FOLDER   copy the programs in this folder of the host into the guest too,
+#                   next to the package's tools, for a scenario that needs them.
 #
 # A scenario is a file DIR/NAME.scenario with one `key: value` per line:
 #
@@ -80,12 +82,18 @@ source_tree=HEAD
 detector=PromptProbe
 dir=scripts/scenarios
 names=()
+with=
 while (($#)); do
     case $1 in
     --working-tree) source_tree=working ;;
     --detector | --dir)
         (($# > 1)) || usage_error "$1 needs a value"
         if [[ $1 == --dir ]]; then dir=${2%/}; else detector=$2; fi
+        shift
+        ;;
+    --with)
+        [[ -d ${2-} ]] || usage_error "$1 needs a folder"
+        with=$2
         shift
         ;;
     -h | --help)
@@ -192,6 +200,9 @@ vm_build_tools "$src" "$repo/build/verify/build" "$share/bin" >"$out/build.log" 
     tail -20 "$out/build.log" >&2
     give_up FAIL "the build failed"
 }
+if [[ -n $with ]]; then
+    find "$with" -maxdepth 1 -type f -exec cp {} "$share/bin/" \; || exit 125
+fi
 
 # --- The VM ---
 
