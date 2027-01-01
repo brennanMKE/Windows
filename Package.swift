@@ -67,6 +67,21 @@ let package = Package(
             name: "PromptProbe",
             dependencies: ["PromptKit"]
         ),
+        // Research for issue 0027: compares what Accessibility, text recognition and the
+        // log say about one prompt. Nothing that is released uses it.
+        .target(
+            name: "PromptReading"
+        ),
+        // Reads the prompts of a test VM in all three ways. It refuses to run elsewhere,
+        // and install.sh leaves it out.
+        .executableTarget(
+            name: "PromptReader",
+            dependencies: ["PromptKit", "PromptLabKit", "PromptReading", "WindowKit"]
+        ),
+        .testTarget(
+            name: "PromptReadingTests",
+            dependencies: ["PromptReading"]
+        ),
         .testTarget(
             name: "WindowKitTests",
             dependencies: ["WindowKit", "PromptSamples"],

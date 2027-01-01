@@ -1,0 +1,6 @@
+# What Accessibility, text recognition and the log tell about each kind, locked. Research for
+# issue 0027: it passes if each prompt was read, whatever the sources said.
+test: scripts/guest/reading.sh locked
+within: 400
+sip: yes
+fresh-clone: yes

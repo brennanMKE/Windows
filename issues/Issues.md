@@ -157,7 +157,7 @@ Every issue has a `**Milestone**` row and, where needed, a `Blocked by` line und
 | M7 — Distribution | 0034 |
 | M8 — Server screenshots | 0039 |
 
-M6 is research only and starts after M5. Do not pick up its issues without the user's go-ahead. M7 also needs it, because it publishes a release. M8 waits for Belfry's part and the user's go-ahead.
+M6 is research only. The user gave the go-ahead for its issues on 2026-12-29. That covers the research in a disposable VM, not answering a prompt on any Mac. M7 also needs a go-ahead, because it publishes a release. M8 waits for Belfry's part and the user's go-ahead.
 
 A bug found while working a milestone is filed in that milestone. Update this table when filing.
 
