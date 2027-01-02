@@ -1,0 +1,12 @@
+# An app asks for Screen Recording. The same program of macOS draws the prompt as for Accessibility (issue 0040).
+trigger: scripts/guest/promptlab.sh screen-recording
+kind: screen-recording
+program: PromptLab
+accessing: PromptLab
+requesting: PromptLab
+responsible: PromptLab
+text: “PromptLab” would like to record this computer’s screen and audio.
+within: 15
+sip: yes
+reset: ScreenCapture co.sstools.PromptLab
+fresh-clone: yes

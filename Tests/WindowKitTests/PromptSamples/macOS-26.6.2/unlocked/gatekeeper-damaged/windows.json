@@ -4,12 +4,12 @@
     "bounds" : {
       "height" : 30,
       "width" : 31,
-      "x" : 798,
+      "x" : 803,
       "y" : 0
     },
     "bundleID" : "com.apple.controlcenter",
     "layer" : 25,
-    "pid" : 423,
+    "pid" : 425,
     "title" : "Item-0",
     "windowID" : 32
   },
@@ -18,12 +18,12 @@
     "bounds" : {
       "height" : 30,
       "width" : 42,
-      "x" : 829,
+      "x" : 834,
       "y" : 0
     },
     "bundleID" : "com.apple.controlcenter",
     "layer" : 25,
-    "pid" : 423,
+    "pid" : 425,
     "title" : "BentoBox-0",
     "windowID" : 31
   },
@@ -31,13 +31,13 @@
     "appName" : "Control Center",
     "bounds" : {
       "height" : 30,
-      "width" : 153,
-      "x" : 871,
+      "width" : 148,
+      "x" : 876,
       "y" : 0
     },
     "bundleID" : "com.apple.controlcenter",
     "layer" : 25,
-    "pid" : 423,
+    "pid" : 425,
     "title" : "Clock",
     "windowID" : 28
   },
@@ -51,9 +51,9 @@
     },
     "bundleID" : "<none>",
     "layer" : 24,
-    "pid" : 195,
+    "pid" : 193,
     "title" : "Menubar",
-    "windowID" : 22
+    "windowID" : 14
   },
   {
     "appName" : "Dock",
@@ -65,7 +65,7 @@
     },
     "bundleID" : "com.apple.dock",
     "layer" : 20,
-    "pid" : 420,
+    "pid" : 424,
     "title" : "Dock",
     "windowID" : 6
   },
@@ -79,9 +79,9 @@
     },
     "bundleID" : "com.apple.coreservices.uiagent",
     "layer" : 8,
-    "pid" : 389,
+    "pid" : 393,
     "title" : "",
-    "windowID" : 56
+    "windowID" : 72
   },
   {
     "appName" : "Notification Center",
@@ -123,7 +123,7 @@
     "layer" : -2147483601,
     "pid" : 500,
     "title" : "Month",
-    "windowID" : 26
+    "windowID" : 27
   },
   {
     "appName" : "Window Server",
@@ -135,9 +135,9 @@
     },
     "bundleID" : "<none>",
     "layer" : -2147483602,
-    "pid" : 195,
+    "pid" : 193,
     "title" : "underbelly",
-    "windowID" : 23
+    "windowID" : 15
   },
   {
     "appName" : "Finder",
@@ -149,9 +149,9 @@
     },
     "bundleID" : "com.apple.finder",
     "layer" : -2147483603,
-    "pid" : 425,
+    "pid" : 428,
     "title" : "",
-    "windowID" : 10
+    "windowID" : 23
   },
   {
     "appName" : "Dock",
@@ -163,7 +163,7 @@
     },
     "bundleID" : "com.apple.dock",
     "layer" : -2147483624,
-    "pid" : 420,
+    "pid" : 424,
     "title" : "Wallpaper-",
     "windowID" : 7
   },
@@ -177,7 +177,7 @@
     },
     "bundleID" : "<none>",
     "layer" : -2147483626,
-    "pid" : 195,
+    "pid" : 193,
     "title" : "Display 1 Backstop",
     "windowID" : 2
   }

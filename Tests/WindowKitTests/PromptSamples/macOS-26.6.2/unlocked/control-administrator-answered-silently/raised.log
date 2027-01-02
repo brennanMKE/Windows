@@ -1,9 +1,9 @@
-2026-12-29 06:00:11.217 I  authd[248:4716] [com.apple.Authorization:authd] Process /usr/bin/security (PID 3546) evaluates 1 rights with flags 00000002 (engine 59, token 37): (
+2027-01-02 00:03:16.382 I  authd[233:5083] [com.apple.Authorization:authd] Process /usr/bin/security (PID 3971) evaluates 1 rights with flags 00000002 (engine 64, token 40): (
     "system.privilege.admin"
 )
-2026-12-29 06:00:11.218 I  authd[248:4716] [com.apple.Authorization:authd] Creator of authorization has uid == 0, granting right system.privilege.admin (engine 59)
-2026-12-29 06:00:11.218 Df authd[248:4716] [com.apple.Authorization:authd] Succeeded authorizing right 'system.privilege.admin' by client '/usr/bin/security' [3546] for authorization created by '/usr/bin/security' [3546] (2,0) (engine 59)
-2026-12-29 06:00:11.234 I  authd[248:493b] [com.apple.Authorization:authd] Process /usr/bin/security (PID 3547) evaluates 1 rights with flags 00000002 (engine 61, token 38): (
+2027-01-02 00:03:16.382 I  authd[233:5083] [com.apple.Authorization:authd] Creator of authorization has uid == 0, granting right system.privilege.admin (engine 64)
+2027-01-02 00:03:16.382 Df authd[233:5083] [com.apple.Authorization:authd] Succeeded authorizing right 'system.privilege.admin' by client '/usr/bin/security' [3971] for authorization created by '/usr/bin/security' [3971] (2,0) (engine 64)
+2027-01-02 00:03:16.407 I  authd[233:5360] [com.apple.Authorization:authd] Process /usr/bin/security (PID 3972) evaluates 1 rights with flags 00000002 (engine 66, token 41): (
     "system.privilege.admin"
 )
-2026-12-29 06:00:11.234 E  authd[248:493b] [com.apple.Authorization:authd] Fatal: interaction not allowed (kAuthorizationFlagInteractionAllowed not set) (engine 61)
+2027-01-02 00:03:16.407 E  authd[233:5360] [com.apple.Authorization:authd] Fatal: interaction not allowed (kAuthorizationFlagInteractionAllowed not set) (engine 66)

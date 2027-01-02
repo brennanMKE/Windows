@@ -1,3 +1,3 @@
-2026-12-29 06:03:51.640 I  nehelper[214:4fc] [com.apple.networkextension:] User responded with local network: 0
-2026-12-29 06:03:51.644 I  nehelper[214:4fc] [com.apple.networkextension:] Got local network response: 0, delivering reply
-2026-12-29 06:03:51.644 I  mDNSResponder[241:53c] [com.apple.mdns:trust] Local network alert policy status 'denied' for (co.sstools.PromptLab).
+2027-01-02 00:10:43.246 I  nehelper[213:538] [com.apple.networkextension:] User responded with local network: 0
+2027-01-02 00:10:43.249 I  nehelper[213:1b6e] [com.apple.networkextension:] Got local network response: 0, delivering reply
+2027-01-02 00:10:43.249 I  mDNSResponder[230:560] [com.apple.mdns:trust] Local network alert policy status 'denied' for (co.sstools.PromptLab).

@@ -11,6 +11,10 @@ public enum PromptKind: String, CaseIterable, Codable, Sendable {
     /// One app wants to control another.
     case automation
     case accessibility
+    /// The first request to record the screen. The reminder that follows later is `privacy`.
+    case screenRecording = "screen-recording"
+    /// To receive what is typed in any app.
+    case inputMonitoring = "input-monitoring"
     case localNetwork = "local-network"
     /// macOS asks about, or refuses, an app that is being opened.
     case gatekeeper

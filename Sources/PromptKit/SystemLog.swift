@@ -64,6 +64,7 @@ public struct SystemLog: LogSource {
         (process IN {"tccd", "securityd", "authd", "nehelper", "syspolicyd", "CoreServicesUIAgent"} AND \
         ((process == "tccd" AND (eventMessage BEGINSWITH "AUTHREQ_PROMPTING" OR \
         eventMessage BEGINSWITH "AUTHREQ_ATTRIBUTION" OR eventMessage BEGINSWITH "AUTHREQ_RESULT" OR \
+        (eventMessage BEGINSWITH "AUTHREQ_CTX" AND eventMessage CONTAINS "preflight=no") OR \
         eventMessage BEGINSWITH "Delaying prompt for" OR eventMessage BEGINSWITH "AttributionChain:" OR \
         eventMessage BEGINSWITH "Prompting for access to indirect object" OR \
         eventMessage CONTAINS "function=TCCAccessRequestIndirect, msgID=")) OR \

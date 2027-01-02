@@ -1,6 +1,1 @@
-2026-12-29 06:01:20.693 I  authd[248:4fb4] [com.apple.Authorization:authd] Process /usr/libexec/mdmclient (PID 4506) evaluates 1 rights with flags 00000002 (engine 66, token 41): (
-    "com.apple.ServiceManagement.daemons.modify"
-)
-2026-12-29 06:01:20.694 I  authd[248:4fb4] [com.apple.Authorization:authd] Creator of authorization has uid == 0, granting right com.apple.ServiceManagement.daemons.modify (engine 66)
-2026-12-29 06:01:20.694 Df authd[248:4fb4] [com.apple.Authorization:authd] Succeeded authorizing right 'com.apple.ServiceManagement.daemons.modify' by client '/usr/libexec/mdmclient' [4506] for authorization created by '/usr/libexec/mdmclient' [4506] (2,0) (engine 66)
-2026-12-29 06:01:22.508 I  CoreServicesUIAgent[389:56b4] [com.apple.launchservices:open] LAUNCH: Successful launched 0x0-0x85085 pid=4536 co.sstools.GatekeeperSample (quarantined)  '<private>'
+2027-01-02 00:08:20.255 I  CoreServicesUIAgent[393:9040] [com.apple.launchservices:open] LAUNCH: Successful launched 0x0-0x94094 pid=8369 co.sstools.GatekeeperSample (quarantined)  '<private>'

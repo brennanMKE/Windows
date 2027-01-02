@@ -78,12 +78,14 @@ raised-while)
     done
     behind_lock automation PromptLab scripts/guest/promptlab.sh apple-events
     behind_lock accessibility PromptLab scripts/guest/promptlab.sh accessibility
+    behind_lock screen-recording PromptLab scripts/guest/promptlab.sh screen-recording
+    behind_lock input-monitoring PromptLab scripts/guest/promptlab.sh input-monitoring
     behind_lock keychain PromptLab scripts/guest/promptlab.sh keychain
     behind_lock password PromptLab scripts/guest/promptlab.sh admin-password
     behind_lock gatekeeper co.sstools.GatekeeperSample scripts/guest/gatekeeper.sh blocked
     has_shield || fail "the display came on"
     never_hidden
-    say "13 prompts seen, named and gone behind the lock"
+    say "15 prompts seen, named and gone behind the lock"
     ;;
 unlock)
     start scripts/guest/promptlab.sh camera

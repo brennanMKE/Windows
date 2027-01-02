@@ -1,4 +1,4 @@
-2026-12-29 05:58:04.069 I  syspolicyd[259:2c9d] [com.apple.launchservices:code-evaluation] handle prompt response=Acknowledge, op.ident=7AC13D29-B598-4A27-BD0E-B0E9FD1DB1B5, info.ident=2E58C7F4-5E74-4224-9695-CA83B7DA0914, info={<private>}
-2026-12-29 05:58:04.091 E  syspolicyd[259:2ed7] [com.apple.syspolicy.exec:default] Terminating process due to Gatekeeper rejection: 2181, <private>
-2026-12-29 05:58:04.091 I  syspolicyd[259:2b36] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1
-2026-12-29 05:58:04.091 I  syspolicyd[259:2b36] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1
+2027-01-02 00:00:50.533 I  syspolicyd[258:33e8] [com.apple.launchservices:code-evaluation] handle prompt response=Acknowledge, op.ident=F8305C44-1ECA-4D84-8E17-41D87E0C0BB4, info.ident=A89B0DFA-1CEA-4A14-AC35-5521CDE784C0, info={<private>}
+2027-01-02 00:00:50.555 E  syspolicyd[258:316c] [com.apple.syspolicy.exec:default] Terminating process due to Gatekeeper rejection: 2410, <private>
+2027-01-02 00:00:50.556 I  syspolicyd[258:33e8] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1
+2027-01-02 00:00:50.556 I  syspolicyd[258:33e8] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1

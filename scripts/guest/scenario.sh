@@ -189,7 +189,7 @@ run() {
         verdict=$(jq -r --slurpfile want "$scenario" '
             def fits($want): . as $prompt
                 # Here the asking program does not wait, and is often gone already.
-                | ($want.kind == "accessibility") as $ended
+                | ($want.kind | IN("accessibility", "screen-recording", "input-monitoring")) as $ended
                 | .kind == $want.kind and .confidence == ($want.confidence // "certain")
                 and (.program // "none") == $want.program
                 and all("accessing", "requesting", "responsible";

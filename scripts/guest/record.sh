@@ -71,6 +71,7 @@ save_log() {
     log show --last boot --info --debug --style compact --predicate "
         (process == 'tccd' AND (eventMessage BEGINSWITH 'AUTHREQ_PROMPTING' OR
             eventMessage BEGINSWITH 'AUTHREQ_ATTRIBUTION' OR
+            (eventMessage BEGINSWITH 'AUTHREQ_CTX' AND eventMessage CONTAINS 'preflight=no') OR
             eventMessage BEGINSWITH 'AUTHREQ_RESULT' OR
             eventMessage BEGINSWITH 'Prompting for access to indirect object' OR
             eventMessage BEGINSWITH 'AttributionChain:' OR
@@ -111,7 +112,7 @@ save_log() {
                     || /AUTHREQ_ATTRIBUTION: msgID=([\d.]+),.*(?:PromptLab|GatekeeperSample|LabHost)/;
             }
             for (@lines) {
-                next if /AUTHREQ_(?:ATTRIBUTION|RESULT): msgID=([\d.]+),/ && !$keep{$1};
+                next if /AUTHREQ_(?:CTX|ATTRIBUTION|RESULT): msgID=([\d.]+),/ && !$keep{$1};
                 next if /Handling access request to|AttributionChain:/ && !/PromptLab|LabHost/;
                 print;
             }' "$raw/all.txt" >"$raw/log.txt"
@@ -227,6 +228,8 @@ sample_all_prompts() {
     sample_prompt microphone "microphone PromptLab" scripts/guest/promptlab.sh microphone
     sample_prompt apple-events "automation PromptLab" scripts/guest/promptlab.sh apple-events
     sample_prompt accessibility "accessibility PromptLab" scripts/guest/promptlab.sh accessibility
+    sample_prompt screen-recording "screen-recording PromptLab" scripts/guest/promptlab.sh screen-recording
+    sample_prompt input-monitoring "input-monitoring PromptLab" scripts/guest/promptlab.sh input-monitoring
     sample_prompt keychain "keychain PromptLab" scripts/guest/promptlab.sh keychain
     sample_prompt admin-password "password PromptLab" scripts/guest/promptlab.sh admin-password
     sample_prompt gatekeeper-first-open "gatekeeper GatekeeperSample" scripts/guest/gatekeeper.sh first-open
@@ -242,6 +245,8 @@ sample_all_prompts() {
     done
     sample_prompt apple-events-by-tool "automation LabHost lab-tool" scripts/guest/promptlab.sh apple-events by-tool
     sample_prompt accessibility-by-tool "accessibility LabHost lab-tool" scripts/guest/promptlab.sh accessibility by-tool
+    sample_prompt screen-recording-by-tool "screen-recording LabHost lab-tool" scripts/guest/promptlab.sh screen-recording by-tool
+    sample_prompt input-monitoring-by-tool "input-monitoring LabHost lab-tool" scripts/guest/promptlab.sh input-monitoring by-tool
     # These name the command itself.
     sample_prompt keychain-by-tool "keychain lab-tool" scripts/guest/promptlab.sh keychain by-tool
     sample_prompt admin-password-by-tool "password lab-tool" scripts/guest/promptlab.sh admin-password by-tool

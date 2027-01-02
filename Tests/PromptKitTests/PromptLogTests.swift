@@ -85,6 +85,46 @@ import Testing
         #expect(PromptLog.openRequests(in: [line]).map(\.accessing?.pid) == [10])
     }
 
+    static let warning = "[0x1] activating connection: mach=true listener=false peer=false name=com.apple.universalaccessAuthWarn"
+    static func context(_ id: String, _ service: String, preflight: String = "no") -> String {
+        "AUTHREQ_CTX: msgID=\(id), function=<private>, service=\(service), preflight=\(preflight), query=1, client_dict=(null), daemon_dict=<private>"
+    }
+
+    /// The same program of macOS draws these as the prompt for Accessibility.
+    @Test(arguments: [("kTCCServiceScreenCapture", PromptKind.screenRecording), ("kTCCServiceListenEvent", .inputMonitoring),
+                      ("kTCCServiceOfTheFuture", .privacy)])
+    func tccdAsksForSomePromptsItself(_ service: String, _ kind: PromptKind) throws {
+        let found = requests([
+            // Another thread has a check of its own at the same time.
+            ("tccd", 2, Self.context("20.1", "kTCCServiceCamera")),
+            ("tccd", 1, Self.context("10.1", service)),
+            ("tccd", 1, Self.attribution("10.1", Self.tccd("Host", 5, role: "responsible="),
+                                         Self.tccd("tool", 10, role: "accessing="), Self.tccd("replayd", 3, role: "requesting="))),
+            ("tccd", 1, Self.warning),
+            ("tccd", 1, Self.result("10.1")),
+        ])
+        #expect(found.map(\.kind) == [kind])
+        #expect(found.map(\.permission) == [service])
+        #expect(found.map(\.owner) == [.accessibilityWarning])
+        let request = try #require(found.first)
+        #expect([request.accessing?.pid, request.requesting?.pid, request.responsible?.pid] == [10, 3, 5])
+        #expect(request.isComplete)
+    }
+
+    /// Then it is a prompt, but not for Accessibility, and not one of tccd's own.
+    @Test func withoutItsCheckNobodyIsNamed() {
+        func isUnknown(_ lines: [(String, UInt64, String)]) -> Bool {
+            let found = requests(lines.map { (process: $0.0, thread: $0.1, message: $0.2) })
+            return found.map(\.kind) == [.privacy] && found.map(\.permission) == [nil]
+                && found.map(\.accessing) == [nil] && found.map(\.responsible) == [nil] && found.map(\.isComplete) == [false]
+        }
+        let service = "kTCCServiceScreenCapture"
+        #expect(isUnknown([("tccd", 1, Self.warning)]))
+        #expect(isUnknown([("tccd", 2, Self.context("10.1", service)), ("tccd", 1, Self.warning)]))
+        #expect(isUnknown([("tccd", 1, Self.context("10.1", service)), ("tccd", 1, Self.result("10.1")), ("tccd", 1, Self.warning)]))
+        #expect(isUnknown([("tccd", 1, Self.context("10.1", service, preflight: "yes")), ("tccd", 1, Self.warning)]))
+    }
+
     @Test func aRequestWithoutItsAttributionHasOnlyTheResponsibleProcess() throws {
         let request = try #require(requests([("tccd", 1, Self.prompting("10.1", "kTCCServiceCamera", "Host", 5))]).first)
         #expect(request.responsible == LoggedProcess(pid: 5, identifier: "Host", path: "/Applications/Host"))

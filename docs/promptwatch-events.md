@@ -100,6 +100,8 @@ If one prompt takes the place of another between two looks, `cleared` for the fi
 | `contacts`, `calendar`, `camera`, `microphone` | `kTCCServiceAddressBook`, `kTCCServiceCalendar`, … |
 | `automation` | `kTCCServiceAppleEvents` |
 | `accessibility` | `kTCCServiceAccessibility` |
+| `screen-recording` | `kTCCServiceScreenCapture`. Since 1.2.0. Only the first request, not the reminder that macOS shows later |
+| `input-monitoring` | `kTCCServiceListenEvent`. Since 1.2.0 |
 | `local-network` | missing |
 | `gatekeeper` | Gatekeeper's type, such as `QuarantineFirstOpen`, `NotDeveloperID` or `BundleIntegrity` |
 | `keychain` | missing |
@@ -108,6 +110,12 @@ If one prompt takes the place of another between two looks, `cleared` for the fi
 | `privacy` | any other service, or missing if the kind is not known |
 
 `privacy` with `possible` means "a privacy prompt or an ordinary alert", because macOS draws both alike. A matching line in the log makes it `certain`, usually about a second later. `gatekeeper` starts as `possible` as well.
+
+`privacy` with `certain` and without `permission` means "a permission prompt, and it is not known which". Accessibility, Screen Recording and Input Monitoring start like this, because macOS draws them in the same window, and an `updated` with the kind follows, usually about a second later. Up to 1.1.1 all three were reported as `accessibility`, at once and as `certain`.
+
+If the log is late, the `updated` is late too: the log is read when the window appears and again 1, 4 and 15 seconds later, until it tells the kind. For these three kinds the log does not say when a prompt has ended. So `check`, or a `watch` that has just started, can leave one as `privacy` if there was another of them in the last ten minutes. A `watch` that saw the earlier one end is not affected.
+
+A later version can add kinds. Show a prompt of a kind that you do not know as you show `privacy`, and do not drop it.
 
 ### Processes
 

@@ -53,6 +53,7 @@ struct PromptLog {
     private struct Patterns {
         let attribution = /AUTHREQ_ATTRIBUTION: msgID=([\d.]+), attribution=/
         let prompting = /AUTHREQ_PROMPTING: msgID=([\d.]+), service=(\w+), subject=/
+        let context = /AUTHREQ_CTX: msgID=([\d.]+), function=.*?, service=(\w+), preflight=no,/
         let result = /AUTHREQ_RESULT: msgID=([\d.]+),/
         let indirectRequest = /REQUEST: .*sender_pid=(\d+),.* function=TCCAccessRequestIndirect, msgID=([\d.]+)/
         let indirectReply = /REPLY: .*function=TCCAccessRequestIndirect, msgID=([\d.]+)/
@@ -97,6 +98,8 @@ struct PromptLog {
     private var askers: [Int32: Attribution] = [:]
     /// The privacy request that a thread of tccd works on.
     private var threads: [String: String] = [:]
+    /// The check that a thread of tccd works on, with its service. Most need no prompt.
+    private var checks: [String: (key: String, service: String)] = [:]
     private var senders: [String: Int32] = [:]
     private var chains: [String: Attribution] = [:]
     /// Rights and client by authd's engine.
@@ -166,6 +169,8 @@ struct PromptLog {
             guard let attribution = attribution(message) else { return }
             attributions[key(match.1)] = attribution
             if let pid = (attribution.accessing ?? attribution.requesting)?.pid { askers[pid] = attribution }
+        } else if let match = message.prefixMatch(of: patterns.context) {
+            checks[thread] = (key(match.1), String(match.2))
         } else if let match = message.prefixMatch(of: patterns.prompting) {
             let key = key(match.1), service = String(match.2)
             let attribution = attributions[key] ?? requests.first { $0.key == key }.map {
@@ -193,6 +198,7 @@ struct PromptLog {
             if current[entry.pid] == key { current[entry.pid] = nil }
         } else if let match = message.prefixMatch(of: patterns.result) {
             let key = key(match.1)
+            if checks[thread]?.key == key { checks[thread] = nil }
             attributions[key] = nil
             end(key)
             queued.remove(key)
@@ -234,6 +240,8 @@ struct PromptLog {
         case "kTCCServiceMicrophone": .microphone
         case "kTCCServiceAppleEvents": .automation
         case "kTCCServiceAccessibility": .accessibility
+        case "kTCCServiceScreenCapture": .screenRecording
+        case "kTCCServiceListenEvent": .inputMonitoring
         default: .privacy
         }
     }
@@ -271,9 +279,11 @@ struct PromptLog {
         return message[start.upperBound...].prefixMatch(of: patterns.process)?.output
     }
 
-    // MARK: - Accessibility
+    // MARK: - Accessibility, Screen Recording and Input Monitoring
 
     private mutating func readAccessibility(_ entry: LogEntry) {
+        // For the last two, tccd asks for the prompt by itself, in the middle of its check.
+        guard entry.process != "tccd" else { return readPromptOfCheck(entry) }
         // It logs two such lines for one prompt, and may end at once. The prompt stays.
         guard !isRepeated("accessibility-\(entry.pid)", entry.date) else { return }
         // Its check for the permission comes just before, and tells who is responsible.
@@ -283,6 +293,19 @@ struct PromptLog {
             permission: "kTCCServiceAccessibility", user: check?.user, shown: entry.date, shownUptime: entry.uptime, keeper: nil,
             accessing: check?.accessing ?? check?.requesting ?? LoggedProcess(pid: entry.pid, path: entry.path),
             requesting: check?.requesting, responsible: check?.responsible, isComplete: check != nil))
+    }
+
+    private mutating func readPromptOfCheck(_ entry: LogEntry) {
+        // Without the line that tells the service, only that there is a prompt is known.
+        let check = checks["\(entry.pid):\(entry.thread)"]
+        // The check ends at once, with a result of its own, and the prompt stays.
+        let key = check.map { "warning-" + $0.key } ?? Self.key("warning-\(entry.pid)", entry.date)
+        let attribution = check.flatMap { attributions[$0.key] }
+        add(PromptRequest(
+            key: key, owner: .accessibilityWarning, kind: check.map { Self.kind(service: $0.service) } ?? .privacy,
+            permission: check?.service, user: attribution?.user, shown: entry.date, shownUptime: entry.uptime, keeper: nil,
+            accessing: attribution?.accessing ?? attribution?.requesting, requesting: attribution?.requesting,
+            responsible: attribution?.responsible, isComplete: attribution?.requesting != nil))
     }
 
     // MARK: - Passwords

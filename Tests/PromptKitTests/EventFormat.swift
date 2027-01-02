@@ -20,7 +20,7 @@ struct EventReader {
     private var listed: Set<String> = []
 
     static let kinds: Set = ["folder", "removable-volumes", "contacts", "calendar", "camera", "microphone", "automation",
-                             "accessibility", "local-network", "gatekeeper", "keychain", "password",
+                             "accessibility", "screen-recording", "input-monitoring", "local-network", "gatekeeper", "keychain", "password",
                              "keychain-or-password", "privacy"]
 
     static let reasons: Set = ["screen-locked", "cannot-list-windows", "session-not-in-front", "login-window"]

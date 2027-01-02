@@ -1,8 +1,8 @@
-2026-12-29 06:03:36.351 Df tccd[413:ac5] [com.apple.TCC:access] AUTHREQ_RESULT: msgID=726.3, authValue=0, authReason=13, authVersion=1, desired_auth=0, error=(null),
-2026-12-29 06:03:36.364 E  authd[234:138c] [com.apple.Authorization:authd] Evaluate cancelled or failed -60008 (engine 22)
-2026-12-29 06:03:36.364 E  authd[234:138c] [com.apple.Authorization:authd] Evaluate returned -60008, returning errAuthorizationInternal (engine 22)
-2026-12-29 06:03:36.364 Df securityd[134:495] [com.apple.securityd:kcacl] user did not approve 'allow' for /HOME/verify-bin/PromptLab.app(759): MacOSError: MacOS error: -60008
-2026-12-29 06:03:36.392 I  syspolicyd[257:651] [com.apple.launchservices:code-evaluation] handle prompt response=Error, op.ident=BBB87775-96F4-4F5F-8E04-D646AEE99775, info.ident=BA551BE8-DE07-4381-ACC0-5966268EBA6D, info={<private>}
-2026-12-29 06:03:36.453 E  syspolicyd[257:566] [com.apple.syspolicy.exec:default] Terminating process due to Gatekeeper rejection: 833, <private>
-2026-12-29 06:03:36.453 I  syspolicyd[257:1549] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1
-2026-12-29 06:03:36.453 I  syspolicyd[257:1549] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1
+2027-01-02 00:10:30.132 Df tccd[417:9a3] [com.apple.TCC:access] AUTHREQ_RESULT: msgID=702.3, authValue=0, authReason=13, authVersion=1, desired_auth=0, error=(null),
+2027-01-02 00:10:30.148 E  authd[229:1419] [com.apple.Authorization:authd] Evaluate cancelled or failed -60008 (engine 22)
+2027-01-02 00:10:30.148 E  authd[229:1419] [com.apple.Authorization:authd] Evaluate returned -60008, returning errAuthorizationInternal (engine 22)
+2027-01-02 00:10:30.149 Df securityd[134:435] [com.apple.securityd:kcacl] user did not approve 'allow' for /HOME/verify-bin/PromptLab.app(735): MacOSError: MacOS error: -60008
+2027-01-02 00:10:30.168 I  syspolicyd[259:650] [com.apple.launchservices:code-evaluation] handle prompt response=Error, op.ident=1A841581-B62E-415D-9D29-180F2C0C7A97, info.ident=30BA5BA5-0985-466D-9717-0F6BF414C812, info={<private>}
+2027-01-02 00:10:30.193 E  syspolicyd[259:551] [com.apple.syspolicy.exec:default] Terminating process due to Gatekeeper rejection: 805, <private>
+2027-01-02 00:10:30.193 I  syspolicyd[259:12e0] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1
+2027-01-02 00:10:30.193 I  syspolicyd[259:12e0] [com.apple.syspolicy.exec:default] GK eval - was allowed: 0, show prompt: 1

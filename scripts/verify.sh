@@ -26,7 +26,8 @@
 #                optional: expected name of that process, or `none` if the log
 #                does not tell it. Its start time must be known too, and the
 #                responsible app must be among the accessing one's parents. Not
-#                for accessibility, where the program may have ended.
+#                for accessibility, screen-recording and input-monitoring, where the
+#                program may have ended.
 #   within       time limit in seconds. With `none`, how long to keep looking.
 #   sip          yes or no: whether it runs with System Integrity Protection on
 #   text         optional: words that the prompt on the screen must contain

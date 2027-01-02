@@ -23,6 +23,8 @@ struct Requests {
         case .microphone: name(AVCaptureDevice.authorizationStatus(for: .audio).rawValue)
         case .appleEvents: Answer(automationStatus: automation(ask: false)).result.rawValue
         case .accessibility: AXIsProcessTrusted() ? "trusted" : "not trusted"
+        case .screenRecording: CGPreflightScreenCaptureAccess() ? "allowed" : "not allowed"
+        case .inputMonitoring: CGPreflightListenEventAccess() ? "allowed" : "not allowed"
         }
     }
 
@@ -48,6 +50,11 @@ struct Requests {
             // Returns at once. A separate program shows the dialog.
             AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
                 ? Answer(.granted) : Answer(.undecided, "returned without waiting for an answer")
+        // These return at once too. No picture is taken, and no key is read.
+        case .screenRecording:
+            CGRequestScreenCaptureAccess() ? Answer(.granted) : Answer(.undecided, "returned without waiting for an answer")
+        case .inputMonitoring:
+            CGRequestListenEventAccess() ? Answer(.granted) : Answer(.undecided, "returned without waiting for an answer")
         }
     }
 

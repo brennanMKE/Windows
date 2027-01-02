@@ -7,7 +7,7 @@ import WindowKit
 @Suite struct PromptWindowTests {
     /// What the samples call a prompt, and what its window says about it.
     static let kinds: [String: (kind: PromptKind, confidence: Confidence)] = [
-        "accessibility": (.accessibility, .certain),
+        "accessibility": (.privacy, .certain), "screen-recording": (.privacy, .certain), "input-monitoring": (.privacy, .certain),
         "password": (.keychainOrPassword, .certain), "keychain": (.keychainOrPassword, .certain),
         "gatekeeper": (.gatekeeper, .possible),
         "folder": (.privacy, .possible), "contacts": (.privacy, .possible), "calendar": (.privacy, .possible),
@@ -66,7 +66,7 @@ import WindowKit
     @Test func kindsHaveTheAgreedNames() {
         #expect(PromptKind.allCases.map(\.rawValue) == [
             "folder", "removable-volumes", "contacts", "calendar", "camera", "microphone", "automation",
-            "accessibility", "local-network", "gatekeeper", "keychain", "password", "keychain-or-password", "privacy",
+            "accessibility", "screen-recording", "input-monitoring", "local-network", "gatekeeper", "keychain", "password", "keychain-or-password", "privacy",
         ])
     }
 }

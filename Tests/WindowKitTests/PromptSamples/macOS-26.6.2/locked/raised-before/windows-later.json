@@ -9,7 +9,7 @@
     },
     "bundleID" : "<none>",
     "layer" : 2147483646,
-    "pid" : 196,
+    "pid" : 194,
     "title" : "Display 1 Shield",
     "windowID" : 51
   },
@@ -23,9 +23,9 @@
     },
     "bundleID" : "com.apple.loginwindow",
     "layer" : 2004,
-    "pid" : 199,
+    "pid" : 200,
     "title" : "",
-    "windowID" : 44
+    "windowID" : 43
   },
   {
     "appName" : "loginwindow",
@@ -37,7 +37,7 @@
     },
     "bundleID" : "com.apple.loginwindow",
     "layer" : 2001,
-    "pid" : 199,
+    "pid" : 200,
     "title" : "",
     "windowID" : 42
   },
@@ -51,7 +51,7 @@
     },
     "bundleID" : "com.apple.UserNotificationCenter",
     "layer" : 8,
-    "pid" : 737,
+    "pid" : 718,
     "title" : "",
     "windowID" : 36
   },
@@ -65,7 +65,7 @@
     },
     "bundleID" : "com.apple.SecurityAgent",
     "layer" : 1000,
-    "pid" : 760,
+    "pid" : 737,
     "title" : "Untitled",
     "windowID" : 39
   },
@@ -79,7 +79,7 @@
     },
     "bundleID" : "com.apple.SecurityAgent",
     "layer" : 1000,
-    "pid" : 760,
+    "pid" : 737,
     "title" : "",
     "windowID" : 37
   },
@@ -93,7 +93,7 @@
     },
     "bundleID" : "com.apple.coreservices.uiagent",
     "layer" : 8,
-    "pid" : 389,
+    "pid" : 394,
     "title" : "",
     "windowID" : 41
   },
@@ -107,7 +107,7 @@
     },
     "bundleID" : "com.apple.accessibility.universalAccessAuthWarn",
     "layer" : 0,
-    "pid" : 787,
+    "pid" : 766,
     "title" : "Accessibility Access",
     "windowID" : 40
   },
@@ -121,9 +121,9 @@
     },
     "bundleID" : "com.apple.notificationcenterui",
     "layer" : -2147483601,
-    "pid" : 476,
+    "pid" : 493,
     "title" : "Featured",
-    "windowID" : 32
+    "windowID" : 33
   },
   {
     "appName" : "Notification Center",
@@ -135,9 +135,9 @@
     },
     "bundleID" : "com.apple.notificationcenterui",
     "layer" : -2147483601,
-    "pid" : 476,
+    "pid" : 493,
     "title" : "Forecast",
-    "windowID" : 31
+    "windowID" : 32
   },
   {
     "appName" : "Notification Center",
@@ -149,9 +149,9 @@
     },
     "bundleID" : "com.apple.notificationcenterui",
     "layer" : -2147483601,
-    "pid" : 476,
+    "pid" : 493,
     "title" : "Month",
-    "windowID" : 27
+    "windowID" : 29
   },
   {
     "appName" : "Window Server",
@@ -163,9 +163,9 @@
     },
     "bundleID" : "<none>",
     "layer" : -2147483602,
-    "pid" : 196,
+    "pid" : 194,
     "title" : "underbelly",
-    "windowID" : 16
+    "windowID" : 17
   },
   {
     "appName" : "Finder",
@@ -177,9 +177,9 @@
     },
     "bundleID" : "com.apple.finder",
     "layer" : -2147483603,
-    "pid" : 425,
+    "pid" : 428,
     "title" : "",
-    "windowID" : 21
+    "windowID" : 23
   },
   {
     "appName" : "Dock",
@@ -191,7 +191,7 @@
     },
     "bundleID" : "com.apple.dock",
     "layer" : -2147483624,
-    "pid" : 420,
+    "pid" : 424,
     "title" : "Wallpaper-",
     "windowID" : 7
   },
@@ -205,7 +205,7 @@
     },
     "bundleID" : "com.apple.wallpaper.agent",
     "layer" : -2147483625,
-    "pid" : 452,
+    "pid" : 455,
     "title" : "Offscreen Wallpaper Window",
     "windowID" : 49
   },
@@ -219,7 +219,7 @@
     },
     "bundleID" : "<none>",
     "layer" : -2147483626,
-    "pid" : 196,
+    "pid" : 194,
     "title" : "Display 1 Backstop",
     "windowID" : 2
   }

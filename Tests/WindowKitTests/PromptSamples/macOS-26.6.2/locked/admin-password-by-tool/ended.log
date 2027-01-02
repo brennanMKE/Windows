@@ -1,2 +1,100 @@
-2026-12-29 06:07:44.296 E  authd[234:43d9] [com.apple.Authorization:authd] Evaluate cancelled or failed -60008 (engine 43)
-2026-12-29 06:07:44.296 E  authd[234:43d9] [com.apple.Authorization:authd] Evaluate returned -60008, returning errAuthorizationInternal (engine 43)
+2027-01-02 00:15:12.610 E  authd[229:4ff3] [com.apple.Authorization:authd] Evaluate cancelled or failed -60008 (engine 46)
+2027-01-02 00:15:12.610 E  authd[229:4ff3] [com.apple.Authorization:authd] Evaluate returned -60008, returning errAuthorizationInternal (engine 46)
+2027-01-02 00:15:13.644 I  authd[229:507f] [com.apple.Authorization:authd] Process /System/Library/CoreServices/Software Update.app/Contents/Resources/SoftwareUpdateConfigData (PID 4121) evaluates 1 rights with flags 00000002 (engine 49, token 34): (
+    "system.install.apple-config-data"
+)
+2027-01-02 00:15:13.645 Df authd[229:507f] [com.apple.Authorization:authd] Succeeded authorizing right 'system.install.apple-config-data' by client '/System/Library/CoreServices/Software Update.app/Contents/Resources/SoftwareUpdateConfigData' [4121] for authorization created by '/System/Library/CoreServices/Software Update.app/Contents/Resources/SoftwareUpdateConfigData' [4121] (2,0) (engine 49)
+2027-01-02 00:15:13.646 I  authd[229:507f] [com.apple.Authorization:authd] Process /System/Library/CoreServices/Software Update.app/Contents/Resources/softwareupdated (PID 357) evaluates 5 rights with flags 00000006 (engine 50, token 34): (
+    "system.install.apple-software",
+    "system.install.apple-software.standard-user",
+    "system.install.apple-config-data",
+    "system.install.software",
+    "com.apple.SoftwareUpdate.modify-settings"
+)
+2027-01-02 00:15:13.647 E  authd[229:507f] [com.apple.Authorization:authd] Fatal: interaction not allowed (kAuthorizationFlagInteractionAllowed not set) (engine 50)
+2027-01-02 00:15:13.647 E  authd[229:507f] [com.apple.Authorization:authd] Fatal: interaction not allowed (kAuthorizationFlagInteractionAllowed not set) (engine 50)
+2027-01-02 00:15:13.647 Df authd[229:507f] [com.apple.Authorization:authd] Succeeded authorizing right 'system.install.apple-config-data' by client '/System/Library/CoreServices/Software Update.app/Contents/Resources/softwareupdated' [357] for authorization created by '/System/Library/CoreServices/Software Update.app/Contents/Resources/SoftwareUpdateConfigData' [4121] (6,0) (engine 50)
+2027-01-02 00:15:13.647 E  authd[229:507f] [com.apple.Authorization:authd] Fatal: interaction not allowed (kAuthorizationFlagInteractionAllowed not set) (engine 50)
+2027-01-02 00:15:13.647 E  authd[229:507f] [com.apple.Authorization:authd] Fatal: interaction not allowed (kAuthorizationFlagInteractionAllowed not set) (engine 50)
+2027-01-02 00:15:13.650 I  authd[229:507f] [com.apple.Authorization:authd] Process /System/Library/CoreServices/Software Update.app/Contents/Resources/softwareupdated (PID 357) evaluates 8 rights with flags 00000004 (engine 52, token 34): (
+    "system.install.apple-software",
+    "system.install.apple-software.standard-user",
+    "system.install.apple-config-data",
+    "system.install.app-store-software",
+    "system.install.app-store-software.standard-user",
+    "system.install.software",
+    "system.install.software.iap",
+    "system.install.software.mdm-provided"
+)
+2027-01-02 00:15:13.651 Df authd[229:507f] [com.apple.Authorization:authd] Succeeded authorizing right 'system.install.apple-config-data' by client '/System/Library/CoreServices/Software Update.app/Contents/Resources/softwareupdated' [357] for authorization created by '/System/Library/CoreServices/Software Update.app/Contents/Resources/SoftwareUpdateConfigData' [4121] (4,0) (engine 52)
+2027-01-02 00:15:13.658 I  authd[229:507f] [com.apple.Authorization:authd] Process /System/Library/PrivateFrameworks/PackageKit.framework/Versions/A/Resources/system_installd (PID 572) evaluates 8 rights with flags 00000004 (engine 53, token 34): (
+    "system.install.apple-software",
+    "system.install.apple-software.standard-user",
+    "system.install.apple-config-data",
+    "system.install.app-store-software",
+    "system.install.app-store-software.standard-user",
+    "system.install.software",
+    "system.install.software.iap",
+    "system.install.software.mdm-provided"
+)
+2027-01-02 00:15:13.660 Df authd[229:507f] [com.apple.Authorization:authd] Succeeded authorizing right 'system.install.apple-config-data' by client '/System/Library/PrivateFrameworks/PackageKit.framework/Versions/A/Resources/system_installd' [572] for authorization created by '/System/Library/CoreServices/Software Update.app/Contents/Resources/SoftwareUpdateConfigData' [4121] (4,0) (engine 53)
+2027-01-02 00:15:13.666 I  authd[229:4ff3] [com.apple.Authorization:authd] Process /System/Library/PrivateFrameworks/PackageKit.framework/Versions/A/Resources/installd (PID 570) evaluates 8 rights with flags 00000004 (engine 54, token 34): (
+    "system.install.apple-software",
+    "system.install.apple-software.standard-user",
+    "system.install.apple-config-data",
+    "system.install.app-store-software",
+    "system.install.app-store-software.standard-user",
+    "system.install.software",
+    "system.install.software.iap",
+    "system.install.software.mdm-provided"
+)
+2027-01-02 00:15:13.668 Df authd[229:4ff3] [com.apple.Authorization:authd] Succeeded authorizing right 'system.install.apple-config-data' by client '/System/Library/PrivateFrameworks/PackageKit.framework/Versions/A/Resources/installd' [570] for authorization created by '/System/Library/CoreServices/Software Update.app/Contents/Resources/SoftwareUpdateConfigData' [4121] (4,0) (engine 54)
+2027-01-02 00:15:15.510 I  authd[229:4ec5] [com.apple.Authorization:authd] Process /System/Library/CoreServices/Software Update.app/Contents/Resources/SoftwareUpdateConfigData (PID 4146) evaluates 1 rights with flags 00000002 (engine 58, token 38): (
+    "system.install.apple-config-data"
+)
+2027-01-02 00:15:15.511 Df authd[229:4ec5] [com.apple.Authorization:authd] Succeeded authorizing right 'system.install.apple-config-data' by client '/System/Library/CoreServices/Software Update.app/Contents/Resources/SoftwareUpdateConfigData' [4146] for authorization created by '/System/Library/CoreServices/Software Update.app/Contents/Resources/SoftwareUpdateConfigData' [4146] (2,0) (engine 58)
+2027-01-02 00:15:15.513 I  authd[229:4ec5] [com.apple.Authorization:authd] Process /System/Library/CoreServices/Software Update.app/Contents/Resources/softwareupdated (PID 357) evaluates 5 rights with flags 00000006 (engine 59, token 38): (
+    "system.install.apple-software",
+    "system.install.apple-software.standard-user",
+    "system.install.apple-config-data",
+    "system.install.software",
+    "com.apple.SoftwareUpdate.modify-settings"
+)
+2027-01-02 00:15:15.514 E  authd[229:4ec5] [com.apple.Authorization:authd] Fatal: interaction not allowed (kAuthorizationFlagInteractionAllowed not set) (engine 59)
+2027-01-02 00:15:15.514 E  authd[229:4ec5] [com.apple.Authorization:authd] Fatal: interaction not allowed (kAuthorizationFlagInteractionAllowed not set) (engine 59)
+2027-01-02 00:15:15.514 Df authd[229:4ec5] [com.apple.Authorization:authd] Succeeded authorizing right 'system.install.apple-config-data' by client '/System/Library/CoreServices/Software Update.app/Contents/Resources/softwareupdated' [357] for authorization created by '/System/Library/CoreServices/Software Update.app/Contents/Resources/SoftwareUpdateConfigData' [4146] (6,0) (engine 59)
+2027-01-02 00:15:15.514 E  authd[229:4ec5] [com.apple.Authorization:authd] Fatal: interaction not allowed (kAuthorizationFlagInteractionAllowed not set) (engine 59)
+2027-01-02 00:15:15.514 E  authd[229:4ec5] [com.apple.Authorization:authd] Fatal: interaction not allowed (kAuthorizationFlagInteractionAllowed not set) (engine 59)
+2027-01-02 00:15:15.517 I  authd[229:4ec5] [com.apple.Authorization:authd] Process /System/Library/CoreServices/Software Update.app/Contents/Resources/softwareupdated (PID 357) evaluates 8 rights with flags 00000004 (engine 61, token 38): (
+    "system.install.apple-software",
+    "system.install.apple-software.standard-user",
+    "system.install.apple-config-data",
+    "system.install.app-store-software",
+    "system.install.app-store-software.standard-user",
+    "system.install.software",
+    "system.install.software.iap",
+    "system.install.software.mdm-provided"
+)
+2027-01-02 00:15:15.519 Df authd[229:4ec5] [com.apple.Authorization:authd] Succeeded authorizing right 'system.install.apple-config-data' by client '/System/Library/CoreServices/Software Update.app/Contents/Resources/softwareupdated' [357] for authorization created by '/System/Library/CoreServices/Software Update.app/Contents/Resources/SoftwareUpdateConfigData' [4146] (4,0) (engine 61)
+2027-01-02 00:15:15.522 I  authd[229:4ec5] [com.apple.Authorization:authd] Process /System/Library/PrivateFrameworks/PackageKit.framework/Versions/A/Resources/system_installd (PID 572) evaluates 8 rights with flags 00000004 (engine 62, token 38): (
+    "system.install.apple-software",
+    "system.install.apple-software.standard-user",
+    "system.install.apple-config-data",
+    "system.install.app-store-software",
+    "system.install.app-store-software.standard-user",
+    "system.install.software",
+    "system.install.software.iap",
+    "system.install.software.mdm-provided"
+)
+2027-01-02 00:15:15.523 Df authd[229:4ec5] [com.apple.Authorization:authd] Succeeded authorizing right 'system.install.apple-config-data' by client '/System/Library/PrivateFrameworks/PackageKit.framework/Versions/A/Resources/system_installd' [572] for authorization created by '/System/Library/CoreServices/Software Update.app/Contents/Resources/SoftwareUpdateConfigData' [4146] (4,0) (engine 62)
+2027-01-02 00:15:15.526 I  authd[229:4ec5] [com.apple.Authorization:authd] Process /System/Library/PrivateFrameworks/PackageKit.framework/Versions/A/Resources/installd (PID 570) evaluates 8 rights with flags 00000004 (engine 63, token 38): (
+    "system.install.apple-software",
+    "system.install.apple-software.standard-user",
+    "system.install.apple-config-data",
+    "system.install.app-store-software",
+    "system.install.app-store-software.standard-user",
+    "system.install.software",
+    "system.install.software.iap",
+    "system.install.software.mdm-provided"
+)
+2027-01-02 00:15:15.527 Df authd[229:4ec5] [com.apple.Authorization:authd] Succeeded authorizing right 'system.install.apple-config-data' by client '/System/Library/PrivateFrameworks/PackageKit.framework/Versions/A/Resources/installd' [570] for authorization created by '/System/Library/CoreServices/Software Update.app/Contents/Resources/SoftwareUpdateConfigData' [4146] (4,0) (engine 63)

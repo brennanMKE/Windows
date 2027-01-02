@@ -1,0 +1,12 @@
+# The same request by a command that another app started. macOS names that app.
+trigger: scripts/guest/promptlab.sh screen-recording by-tool
+kind: screen-recording
+program: LabHost
+accessing: lab-tool
+requesting: lab-tool
+responsible: LabHost
+text: “LabHost” would like to record this computer’s screen and audio.
+within: 15
+sip: yes
+reset: ScreenCapture co.sstools.LabHost
+fresh-clone: yes

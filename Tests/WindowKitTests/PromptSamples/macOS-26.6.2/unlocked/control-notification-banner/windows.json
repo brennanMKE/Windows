@@ -11,7 +11,7 @@
     "layer" : 21,
     "pid" : 500,
     "title" : "Notification Center",
-    "windowID" : 12
+    "windowID" : 17
   },
   {
     "appName" : "Dock",
@@ -23,7 +23,7 @@
     },
     "bundleID" : "com.apple.dock",
     "layer" : 20,
-    "pid" : 420,
+    "pid" : 424,
     "title" : "Dock",
     "windowID" : 6
   },
@@ -67,7 +67,7 @@
     "layer" : -2147483601,
     "pid" : 500,
     "title" : "Month",
-    "windowID" : 26
+    "windowID" : 27
   },
   {
     "appName" : "Window Server",
@@ -79,9 +79,9 @@
     },
     "bundleID" : "<none>",
     "layer" : -2147483602,
-    "pid" : 195,
+    "pid" : 193,
     "title" : "underbelly",
-    "windowID" : 23
+    "windowID" : 15
   },
   {
     "appName" : "Finder",
@@ -93,9 +93,9 @@
     },
     "bundleID" : "com.apple.finder",
     "layer" : -2147483603,
-    "pid" : 425,
+    "pid" : 428,
     "title" : "",
-    "windowID" : 10
+    "windowID" : 23
   },
   {
     "appName" : "Dock",
@@ -107,7 +107,7 @@
     },
     "bundleID" : "com.apple.dock",
     "layer" : -2147483624,
-    "pid" : 420,
+    "pid" : 424,
     "title" : "Wallpaper-",
     "windowID" : 7
   },
@@ -121,7 +121,7 @@
     },
     "bundleID" : "<none>",
     "layer" : -2147483626,
-    "pid" : 195,
+    "pid" : 193,
     "title" : "Display 1 Backstop",
     "windowID" : 2
   }

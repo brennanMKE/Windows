@@ -6,7 +6,7 @@ import WindowKit
 struct Windows: ParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "List macOS windows with their process IDs and bundle identifiers",
-        version: "1.1.1"
+        version: "1.2.0"
     )
 
     @Flag(name: .shortAndLong, help: "Output as JSON")

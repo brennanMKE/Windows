@@ -9,7 +9,7 @@
     },
     "bundleID" : "com.apple.UserNotificationCenter",
     "layer" : 8,
-    "pid" : 753,
+    "pid" : 765,
     "title" : "",
     "windowID" : 44
   },
@@ -37,7 +37,7 @@
     },
     "bundleID" : "com.apple.notificationcenterui",
     "layer" : -2147483601,
-    "pid" : 506,
+    "pid" : 507,
     "title" : "Featured",
     "windowID" : 31
   },
@@ -51,7 +51,7 @@
     },
     "bundleID" : "com.apple.notificationcenterui",
     "layer" : -2147483601,
-    "pid" : 506,
+    "pid" : 507,
     "title" : "Forecast",
     "windowID" : 30
   },
@@ -65,7 +65,7 @@
     },
     "bundleID" : "com.apple.notificationcenterui",
     "layer" : -2147483601,
-    "pid" : 506,
+    "pid" : 507,
     "title" : "Month",
     "windowID" : 28
   },
@@ -79,9 +79,9 @@
     },
     "bundleID" : "<none>",
     "layer" : -2147483602,
-    "pid" : 192,
+    "pid" : 191,
     "title" : "underbelly",
-    "windowID" : 23
+    "windowID" : 22
   },
   {
     "appName" : "Finder",
@@ -95,7 +95,7 @@
     "layer" : -2147483603,
     "pid" : 436,
     "title" : "",
-    "windowID" : 11
+    "windowID" : 23
   },
   {
     "appName" : "Dock",
@@ -121,7 +121,7 @@
     },
     "bundleID" : "<none>",
     "layer" : -2147483626,
-    "pid" : 192,
+    "pid" : 191,
     "title" : "Display 1 Backstop",
     "windowID" : 2
   }

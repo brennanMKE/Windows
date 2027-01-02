@@ -1,6 +1,5 @@
 # An app asks for Accessibility. The log never says that such a request has ended, so
-# this fails if it runs less than a minute after hosted-accessibility, as when only
-# these two are run.
+# an earlier one, also for Screen Recording or Input Monitoring, would make it uncertain.
 trigger: scripts/guest/promptlab.sh accessibility
 kind: accessibility
 program: PromptLab
@@ -11,3 +10,4 @@ text: “PromptLab” would like to control this computer using accessibility fe
 within: 15
 sip: yes
 reset: Accessibility co.sstools.PromptLab
+fresh-clone: yes

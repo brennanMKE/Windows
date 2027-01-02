@@ -1,0 +1,12 @@
+# An app asks for Input Monitoring. The same program of macOS draws the prompt as for Accessibility (issue 0040).
+trigger: scripts/guest/promptlab.sh input-monitoring
+kind: input-monitoring
+program: PromptLab
+accessing: PromptLab
+requesting: PromptLab
+responsible: PromptLab
+text: “PromptLab” would like to receive keystrokes from any application.
+within: 15
+sip: yes
+reset: ListenEvent co.sstools.PromptLab
+fresh-clone: yes

@@ -67,7 +67,8 @@ expect() { # SECONDS JQ_CONDITION WHAT, of the newest snapshot
     say "$3: $(last '[.prompts[] | del(.id, .firstSeenAt)]')"
 }
 none_is_up() {
-    ! windows --json | jq -e 'any(.[]; .bundleID | IN("com.apple.UserNotificationCenter", "com.apple.SecurityAgent"))' >/dev/null
+    ! windows --json | jq -e 'any(.[]; .bundleID | IN("com.apple.UserNotificationCenter", "com.apple.SecurityAgent",
+        "com.apple.accessibility.universalAccessAuthWarn"))' >/dev/null
 }
 dismiss() {
     local tries=10
@@ -97,6 +98,16 @@ grep -q "$(last '.prompts[0].terminalID' | tr -d '"')" "$out/terminals.json" || 
 say "the terminal is in the server's list"
 dismiss
 
+# These requests return at once. An app that runs on is found, and one that has ended is not.
+start scripts/guest/promptlab.sh screen-recording stay
+expect 30 '.prompts | length == 1 and (.[0] | .kind == "screen-recording" and .confidence == "certain"
+    and .permission == "kTCCServiceScreenCapture" and .origin == "otherApp" and .appName == "PromptLab")' "screen recording"
+dismiss
+start scripts/guest/promptlab.sh input-monitoring
+expect 30 '.prompts | length == 1 and (.[0] | .kind == "input-monitoring" and .confidence == "certain"
+    and .permission == "kTCCServiceListenEvent" and .origin == "unknown" and .programName == "PromptLab")' "input monitoring, by a program that has ended"
+dismiss
+
 start scripts/guest/promptlab.sh keychain
 expect 30 '.prompts | length == 1 and (.[0] | .kind == "keychain" and .confidence == "certain" and .origin == "unknown")' "keychain, whose app macOS does not tell"
 # Two at once.
@@ -117,5 +128,5 @@ vm-screen switch
 expect 20 '.complete == false or .watcher != "running"' "another session in front"
 last '.reason == "session-not-in-front"' >/dev/null || fail "the reason is missing: $(tail -1 "$snapshots")"
 jq -r .event "$out/watch/events" | sort | uniq -c
-result="camera, folder in a terminal, keychain, local network and another session: all as agreed"
+result="camera, folder in a terminal, screen recording, input monitoring, keychain, local network and another session: all as agreed"
 say "$result"

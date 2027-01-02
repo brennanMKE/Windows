@@ -213,7 +213,7 @@ promptwatch watch --json --on-event ~/bin/notify # and run a program for each ev
 promptwatch check --json                         # what is open now, then exit
 ```
 
-It covers privacy prompts, keychain and administrator passwords, Accessibility and Gatekeeper. It only looks: it answers nothing, needs no permission and raises no prompt. To name the program it reads the system log, which takes an administrator's account. It never reports window titles or the names of keychain items.
+It covers privacy prompts, keychain and administrator passwords, Accessibility, Screen Recording, Input Monitoring and Gatekeeper. It only looks: it answers nothing, needs no permission and raises no prompt. To name the program it reads the system log, which takes an administrator's account. It never reports window titles or the names of keychain items.
 
 `check` exits with 0 if a prompt is open, 1 if none is, and 2 if that cannot be told. [docs/promptwatch-events.md](docs/promptwatch-events.md) describes the lines, the options and what a locked screen, the login window and other users' sessions mean. It was tested on macOS 26.
 

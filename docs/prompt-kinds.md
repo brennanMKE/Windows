@@ -37,6 +37,8 @@ Sizes are in points. "Locked" is the size when the prompt was raised behind a lo
 | Local Network | `UserNotificationCenter` | 8 | empty | 260 × 218 | 4 × 4 | `local-network` |
 | Screen recording reminder | `UserNotificationCenter` | 8 | empty | 260 × 348 | not tested | `screen-recording-reminder` |
 | Accessibility | `universalAccessAuthWarn` | 0 | `Accessibility Access` | 461 × 181 | 453 × 179 | `accessibility` |
+| Screen Recording | `universalAccessAuthWarn` | 0 | `Screen Recording` | 461 × 181 | 453 × 179 | `screen-recording` |
+| Input Monitoring | `universalAccessAuthWarn` | 0 | `Keystroke Receiving` | 461 × 181 | 453 × 179 | `input-monitoring` |
 | Keychain item | `SecurityAgent` | 1000 | empty | 434 × 202 | the same | `keychain` |
 | Administrator password | `SecurityAgent` | 1000 | `Untitled` | 260 × 328 | the same | `admin-password` |
 | Gatekeeper, first start | `CoreServicesUIAgent` | 8 | empty | 260 × 246 | 4 × 4 | `gatekeeper-first-open` |
@@ -76,7 +78,7 @@ The first case cannot be told from a privacy prompt by its window. Only the miss
 | `UserNotificationCenter` | `privacy` | `possible`, because an ordinary alert has the same window |
 | `CoreServicesUIAgent` | `gatekeeper` | `possible`, because it draws other windows too |
 | `SecurityAgent` | `keychain-or-password` | `certain` |
-| `universalAccessAuthWarn` | `accessibility` | `certain` |
+| `universalAccessAuthWarn` | `privacy` | `certain`, because it drew nothing else in any test. Which of the three kinds it is, only the title and the log tell |
 
 `PromptDetector` then asks the log. A matching line makes the prompt `certain` and gives its kind, permission and processes. Without one, all stays as in the table. The screen recording reminder stays `privacy` and `possible`, because PromptKit does not read its line, which names no program.
 
@@ -93,6 +95,7 @@ Read them with `log show --info` or `log stream --level info`: the lines marked 
 | Local Network | `nehelper` | `Local network preference not yet set, prompting for PromptLab (co.sstools.PromptLab)` (Info) | `User responded with local network: 0` (Info). It names no app |
 | | `mDNSResponder` | `Local network alert for (co.sstools.PromptLab) query(…)` (Info) | `Local network alert policy status 'denied' for (co.sstools.PromptLab)` (Info) |
 | Accessibility | the asking program itself | `… activating connection: mach=true listener=false peer=false name=com.apple.universalaccessAuthWarn` (subsystem `com.apple.xpc`), twice | nothing |
+| Screen Recording, Input Monitoring | `tccd` | on one thread: `AUTHREQ_CTX: msgID=N, … service=kTCCServiceScreenCapture` or `…ListenEvent`, `preflight=no`, then `AUTHREQ_ATTRIBUTION: msgID=N`, then `… name=com.apple.universalaccessAuthWarn` as for Accessibility | nothing. `AUTHREQ_RESULT: msgID=N` comes at once, while the prompt stays |
 | Keychain item | `securityd` | `displaying keychain prompt for /…/PromptLab.app(PID)` | `user did not approve 'allow' for /…/PromptLab.app(PID)` |
 | Administrator password | `authd` | `Process /…/PromptLab.app (PID …) evaluates 1 rights with flags … (engine N, …)` (Info) with the rights on lines of their own, then `engine N: running mechanism builtin:authenticate (1 of 3)` | `Evaluate cancelled or failed -60006 (engine N)` and `Failed to authorize right 'system.privilege.admin' by client '…'` |
 | Gatekeeper | `syspolicyd` | `present prompt: … type=T, op.ident=N, …` (Info), then on the same thread `Prompt shown (…), waiting for response: PST: … (id: …), (bundle_id: …)` | `handle prompt response=…, op.ident=N, …` (Info) |
@@ -313,7 +316,6 @@ Tested on 2026-12-29 with macOS 26.6.2, by hand in a VM with two users logged in
 | Unlocking with a password while a prompt is up | Passwords are never entered. Unlocking by waking the display was tested. |
 | Reminder behind a locked screen | It comes once in a clone, before the lock is possible: answering it is part of setting the clone up. |
 | Other privacy kinds, such as Photos, Reminders, Bluetooth, Downloads folder | PromptLab has no request for them. |
-| Screen Recording's own first request | The image has already granted it to the program that needs it. |
 | Other apps that start commands, such as Terminal | LabHost stands for them. |
 | Gatekeeper for disk images, installer packages and command-line tools | Not tried. |
 | More than one display, another language | The VM has one display and is in English. |

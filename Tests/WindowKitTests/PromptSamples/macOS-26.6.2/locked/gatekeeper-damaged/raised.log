@@ -1,4 +1,4 @@
-2026-12-29 06:06:17.107 I  CoreServicesUIAgent[2737:390b] [com.apple.launchservices:open] LAUNCH: Successful launched 0x0-0x72072 pid=2741 co.sstools.GatekeeperSample (quarantined)  '<private>'
-2026-12-29 06:06:17.204 I  syspolicyd[257:393b] [com.apple.launchservices:code-evaluation] present prompt: uid=501, conn=yes, type=BundleIntegrity, op.ident=DBA89624-7F94-492B-8C2B-4447A967ED79, info.ident=C710F1FF-9D0C-496B-85B1-022BDB8B4BC1, info={<private>}
-2026-12-29 06:06:17.204 Df syspolicyd[257:393b] [com.apple.syspolicy.exec:default] Prompt shown (1, 0), waiting for response: PST: (path: 4b6a9e85f6d72cd8), (team: (null)), (id: co.sstools.GatekeeperSample), (bundle_id: co.sstools.GatekeeperSample)
-2026-12-29 06:06:17.204 A  CoreServicesUIAgent[2737:3917] present code-evaluation prompt
+2027-01-02 00:13:25.709 I  CoreServicesUIAgent[2978:3be6] [com.apple.launchservices:open] LAUNCH: Successful launched 0x0-0x7a07a pid=2982 co.sstools.GatekeeperSample (quarantined)  '<private>'
+2027-01-02 00:13:25.794 I  syspolicyd[259:3c14] [com.apple.launchservices:code-evaluation] present prompt: uid=501, conn=yes, type=BundleIntegrity, op.ident=6DC9D86C-2868-4A2C-B143-1DC94234E2FA, info.ident=9EDEF613-7620-4ABD-A27A-E96A39FFF83E, info={<private>}
+2027-01-02 00:13:25.794 Df syspolicyd[259:3c14] [com.apple.syspolicy.exec:default] Prompt shown (1, 0), waiting for response: PST: (path: 8c6bf70a117cdbd0), (team: (null)), (id: co.sstools.GatekeeperSample), (bundle_id: co.sstools.GatekeeperSample)
+2027-01-02 00:13:25.794 A  CoreServicesUIAgent[2978:3be6] present code-evaluation prompt

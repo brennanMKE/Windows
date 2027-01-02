@@ -1,2 +1,2 @@
-2026-12-29 05:57:47.882 E  authd[248:2b37] [com.apple.Authorization:authd] Evaluate cancelled or failed -60006 (engine 24)
-2026-12-29 05:57:47.882 Df authd[248:2b37] [com.apple.Authorization:authd] Failed to authorize right 'system.privilege.admin' by client '/HOME/verify-bin/PromptLab.app' [1973] for authorization created by '/HOME/verify-bin/PromptLab.app' [1973] (3,0) (-60006) (engine 24)
+2027-01-02 00:00:31.320 E  authd[233:2ab4] [com.apple.Authorization:authd] Evaluate cancelled or failed -60006 (engine 30)
+2027-01-02 00:00:31.320 Df authd[233:2ab4] [com.apple.Authorization:authd] Failed to authorize right 'system.privilege.admin' by client '/HOME/verify-bin/PromptLab.app' [2198] for authorization created by '/HOME/verify-bin/PromptLab.app' [2198] (3,0) (-60006) (engine 30)

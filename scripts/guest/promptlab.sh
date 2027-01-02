@@ -1,10 +1,12 @@
 #!/bin/bash
 # Start PromptLab for one kind of prompt, and wait until it has its answer.
 #
-# Usage: scripts/guest/promptlab.sh KIND [by-tool]
+# Usage: scripts/guest/promptlab.sh KIND [by-tool|stay]
 #
 # With by-tool, LabHost.app starts PromptLab's code as a command-line tool, as a
 # terminal does. macOS then holds LabHost responsible.
+#
+# With stay, PromptLab runs on after its answer, until this script is stopped.
 #
 # The trigger of the promptlab-* and hosted-* scenarios. `open` starts the app, so macOS
 # charges the request to PromptLab and not to the guest agent. PromptLab's log
@@ -17,7 +19,7 @@ if [[ $(/usr/sbin/sysctl -n kern.hv_vmm_present) != 1 ]]; then
 fi
 kind=${1:?which kind?}
 case ${2-} in
-'') app=PromptLab ;;
+'' | stay) app=PromptLab ;;
 by-tool) app=LabHost ;;
 *) echo "Unknown argument: $2" >&2; exit 64 ;;
 esac
@@ -42,6 +44,7 @@ trap finish EXIT
 trap 'exit 143' TERM
 
 arguments=("$kind")
+[[ ${2-} == stay ]] && arguments+=(--stay)
 if [[ $kind == removable-volumes ]]; then
     # An image made from a folder, so that nothing but PromptLab touches the
     # mounted volume.

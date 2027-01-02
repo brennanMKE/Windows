@@ -8,7 +8,8 @@ import Testing
         "accessibility", "accessibility-by-tool", "admin-password", "admin-password-by-tool",
         "apple-events", "apple-events-by-tool", "calendar", "calendar-by-tool", "camera", "camera-by-tool",
         "contacts", "contacts-by-tool", "desktop", "desktop-by-ls", "desktop-by-tool", "documents", "gatekeeper-blocked", "gatekeeper-damaged",
-        "gatekeeper-first-open", "keychain", "keychain-by-tool", "local-network", "microphone",
+        "gatekeeper-first-open", "input-monitoring", "input-monitoring-by-tool", "keychain", "keychain-by-tool", "local-network", "microphone",
+        "screen-recording", "screen-recording-by-tool",
     ]
     static let controls = [
         "administrator-answered-silently", "app-alert", "desktop", "gatekeeper-verifying",
@@ -93,6 +94,8 @@ import Testing
             case "keychain": /displaying keychain prompt for .*(?:PromptLab\.app|lab-tool)/
             case "password": #/running mechanism builtin:authenticate /#
             case "local-network": /prompting for PromptLab \(co\.sstools\.PromptLab\)/
+            case "screen-recording": /AUTHREQ_CTX: .*service=kTCCServiceScreenCapture, preflight=no/
+            case "input-monitoring": /AUTHREQ_CTX: .*service=kTCCServiceListenEvent, preflight=no/
             case "gatekeeper": /present prompt: .*type=\w+/
             default: nil
             }

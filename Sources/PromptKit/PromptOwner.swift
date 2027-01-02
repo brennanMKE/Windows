@@ -9,7 +9,8 @@ enum PromptOwner: String, CaseIterable, Sendable {
     case securityAgent = "com.apple.SecurityAgent"
     /// Gatekeeper.
     case coreServicesUIAgent = "com.apple.coreservices.uiagent"
-    /// Accessibility.
+    /// Accessibility, Screen Recording and Input Monitoring. Only the titles of their windows
+    /// differ, and a title needs Screen Recording.
     case accessibilityWarning = "com.apple.accessibility.universalAccessAuthWarn"
 
     /// The owner's name in the window list, for when its bundle ID is not known.
@@ -37,10 +38,9 @@ enum PromptOwner: String, CaseIterable, Sendable {
     /// All that the window alone can say.
     var kind: PromptKind {
         switch self {
-        case .userNotificationCenter: .privacy
+        case .userNotificationCenter, .accessibilityWarning: .privacy
         case .securityAgent: .keychainOrPassword
         case .coreServicesUIAgent: .gatekeeper
-        case .accessibilityWarning: .accessibility
         }
     }
 

@@ -12,6 +12,9 @@ public enum PromptKind: String, CaseIterable, Sendable {
     case appleEvents = "apple-events"
     case removableVolumes = "removable-volumes"
     case accessibility
+    case screenRecording = "screen-recording"
+    /// To listen to the keyboard.
+    case inputMonitoring = "input-monitoring"
     case keychain
     case adminPassword = "admin-password"
     case localNetwork = "local-network"
@@ -27,8 +30,8 @@ public enum PromptKind: String, CaseIterable, Sendable {
     public var needsPath: Bool { self == .removableVolumes }
 
     /// The Info.plist key without which macOS refuses, or ends the app, instead
-    /// of asking. Folder, Accessibility and password prompts work
-    /// without one.
+    /// of asking. Folder, Accessibility, Screen Recording, Input
+    /// Monitoring and password prompts work without one.
     public var usageDescriptionKey: String? {
         switch self {
         case .documents: "NSDocumentsFolderUsageDescription"
@@ -40,7 +43,7 @@ public enum PromptKind: String, CaseIterable, Sendable {
         case .appleEvents: "NSAppleEventsUsageDescription"
         case .removableVolumes: "NSRemovableVolumesUsageDescription"
         case .localNetwork: "NSLocalNetworkUsageDescription"
-        case .accessibility, .keychain, .adminPassword: nil
+        case .accessibility, .screenRecording, .inputMonitoring, .keychain, .adminPassword: nil
         }
     }
 }

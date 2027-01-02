@@ -233,6 +233,34 @@ import WindowKit
         #expect(prompt.accessing == PromptProcess(pid: 30, name: "tool", path: "/tmp/tool"))
     }
 
+    /// The window is the same for three kinds, so without the log none of them is claimed.
+    @Test func theWarningsWindowAloneGivesNoKind() throws {
+        screen.windows = [window(bundleID: "com.apple.accessibility.universalAccessAuthWarn", layer: 0)]
+        var detector = detector()
+        let prompt = try #require(try detector.check().first)
+        #expect(prompt.kind == .privacy)
+        #expect(prompt.confidence == .certain)
+        #expect(prompt.permission == nil)
+        #expect(prompt.accessing == nil)
+    }
+
+    /// The log never says that such a request has ended, so an older one may still be there.
+    @Test func twoKindsForOneWarningGiveNeither() throws {
+        func check(_ id: String, _ service: String) -> [LogEntry] {
+            [PromptLogTests.context(id, service), PromptLogTests.warning].map {
+                LogEntry(date: clock.date, process: "tccd", pid: 400, thread: 1, message: $0)
+            }
+        }
+        log.recorded = check("10.1", "kTCCServiceScreenCapture") + check("11.1", "kTCCServiceListenEvent")
+        screen.windows = [window(bundleID: "com.apple.accessibility.universalAccessAuthWarn", layer: 0)]
+        var other = detector()
+        #expect(try other.check().map(\.kind) == [.privacy])
+        #expect(try other.check().map(\.permission) == [nil])
+        log.recorded = check("10.1", "kTCCServiceScreenCapture") + check("11.1", "kTCCServiceScreenCapture")
+        var same = detector()
+        #expect(try same.check().map(\.kind) == [.screenRecording])
+    }
+
     /// What was read while the command ran stays when it has ended.
     @Test func theProcessIsKeptAfterItsEnd() throws {
         log.recorded = ask("10.1", "kTCCServiceCamera", "A", 10)

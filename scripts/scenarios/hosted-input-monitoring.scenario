@@ -1,0 +1,12 @@
+# The same request by a command that another app started. macOS names that app.
+trigger: scripts/guest/promptlab.sh input-monitoring by-tool
+kind: input-monitoring
+program: LabHost
+accessing: lab-tool
+requesting: lab-tool
+responsible: LabHost
+text: “LabHost” would like to receive keystrokes from any application.
+within: 15
+sip: yes
+reset: ListenEvent co.sstools.LabHost
+fresh-clone: yes

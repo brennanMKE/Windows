@@ -9,3 +9,4 @@ text: “LabHost” would like to control this computer using accessibility feat
 within: 15
 sip: yes
 reset: Accessibility co.sstools.LabHost
+fresh-clone: yes

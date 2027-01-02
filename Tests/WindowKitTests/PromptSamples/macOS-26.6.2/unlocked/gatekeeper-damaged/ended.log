@@ -1,2 +1,2 @@
-2026-12-29 05:58:11.631 I  syspolicyd[259:30a9] [com.apple.launchservices:code-evaluation] handle prompt response=Cancel, op.ident=B17EA9E4-6AEA-4CC0-96E4-75B734F2FCDC, info.ident=3EF82D15-2022-4684-A348-F6384170E5A3, info={<private>}
-2026-12-29 05:58:11.636 E  syspolicyd[259:2b36] [com.apple.syspolicy.exec:default] Terminating process due to Gatekeeper rejection: 2290, <private>
+2027-01-02 00:00:59.277 I  syspolicyd[258:33e8] [com.apple.launchservices:code-evaluation] handle prompt response=Cancel, op.ident=CA5513C7-1642-4682-9832-00C07B9C6CB9, info.ident=E9E34CB3-1802-4D0B-9D02-0A1575ED42C0, info={<private>}
+2027-01-02 00:00:59.282 E  syspolicyd[258:316f] [com.apple.syspolicy.exec:default] Terminating process due to Gatekeeper rejection: 2538, <private>

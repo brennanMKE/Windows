@@ -1,0 +1,5 @@
+2027-01-02 00:03:18.332 I  authd[233:5083] [com.apple.Authorization:authd] Process /usr/libexec/mdmclient (PID 4001) evaluates 1 rights with flags 00000002 (engine 68, token 42): (
+    "com.apple.ServiceManagement.daemons.modify"
+)
+2027-01-02 00:03:18.333 I  authd[233:5083] [com.apple.Authorization:authd] Creator of authorization has uid == 0, granting right com.apple.ServiceManagement.daemons.modify (engine 68)
+2027-01-02 00:03:18.333 Df authd[233:5083] [com.apple.Authorization:authd] Succeeded authorizing right 'com.apple.ServiceManagement.daemons.modify' by client '/usr/libexec/mdmclient' [4001] for authorization created by '/usr/libexec/mdmclient' [4001] (2,0) (engine 68)

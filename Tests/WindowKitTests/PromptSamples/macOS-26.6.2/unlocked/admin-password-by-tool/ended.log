@@ -1,2 +1,2 @@
-2026-12-29 05:59:14.321 E  authd[248:3dc0] [com.apple.Authorization:authd] Evaluate cancelled or failed -60006 (engine 36)
-2026-12-29 05:59:14.321 Df authd[248:3dc0] [com.apple.Authorization:authd] Failed to authorize right 'system.privilege.admin' by client '/HOME/verify-bin/lab-tool' [2978] for authorization created by '/HOME/verify-bin/lab-tool' [2978] (3,0) (-60006) (engine 36)
+2027-01-02 00:02:18.123 E  authd[233:4555] [com.apple.Authorization:authd] Evaluate cancelled or failed -60006 (engine 58)
+2027-01-02 00:02:18.123 Df authd[233:4555] [com.apple.Authorization:authd] Failed to authorize right 'system.privilege.admin' by client '/HOME/verify-bin/lab-tool' [3421] for authorization created by '/HOME/verify-bin/lab-tool' [3421] (3,0) (-60006) (engine 58)

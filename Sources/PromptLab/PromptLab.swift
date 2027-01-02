@@ -24,6 +24,9 @@ struct PromptLab: ParsableCommand {
     @Option(help: "The folder to read, for removable-volumes.")
     var path: String?
 
+    @Flag(help: "Keep running after the answer, as most apps do. Some requests return at once.")
+    var stay = false
+
     func validate() throws {
         if kind.needsPath != (path != nil) {
             throw ValidationError(kind.needsPath ? "\(kind.rawValue) needs --path." : "--path does not go with \(kind.rawValue).")
@@ -31,7 +34,7 @@ struct PromptLab: ParsableCommand {
     }
 
     func run() throws {
-        let kind = kind
+        let kind = kind, stay = stay
         let requests: Requests
         do {
             requests = Requests(permit: try VMPermit.check(flag: VMPermit.systemFlag()), path: path)
@@ -52,7 +55,7 @@ struct PromptLab: ParsableCommand {
                 .answered, kind: kind, time: .now, pid: getpid(), statusBefore: before,
                 statusAfter: requests.status(kind), answer: answer, seconds: seconds
             ))
-            Foundation.exit(0)
+            if !stay { Foundation.exit(0) }
         }
         MainActor.assumeIsolated { NSApplication.shared.run() }
     }

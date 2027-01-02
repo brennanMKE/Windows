@@ -11,7 +11,7 @@ struct PromptWatchTool: ParsableCommand {
             It only looks. It answers no prompt, needs no permission and raises no prompt. \
             docs/promptwatch-events.md in its repository describes the output.
             """,
-        version: "1.1.1",
+        version: "1.2.0",
         subcommands: [Watch.self, Check.self])
 }
 
