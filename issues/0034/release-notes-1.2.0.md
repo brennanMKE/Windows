@@ -8,6 +8,7 @@ brew upgrade windows-cli
 
 - A request for Screen Recording has the kind `screen-recording`, and one for Input Monitoring `input-monitoring`. Both name the program that asks and the app that macOS holds responsible.
 - If the log does not tell which of the three it is, `promptwatch` says so, and names no program.
+- A prompt for Accessibility could name `WindowServer` as the requesting program.
 
 ## For programs that read the output
 
