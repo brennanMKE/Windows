@@ -1,6 +1,9 @@
 #!/bin/bash
-# What a client of Belfry is told about real prompts that promptwatch finds. The scenario
-# joint/belfry, which needs `belfry` and `belfry-host`: scripts/verify.sh --with FOLDER.
+# What a client of Belfry is told about real prompts that promptwatch finds. The scenarios
+# joint/belfry*, which need `belfry` and `belfry-host`: scripts/verify.sh --with FOLDER.
+#
+#   belfry.sh        every kind that it words in its own way, and another session in front
+#   belfry.sh lock   prompts raised before a lock and behind it, with the display off
 #
 # A throwaway server of Belfry runs in the user's session, started through LabHost. It
 # starts promptwatch by itself. A second promptwatch writes its lines beside it, in
@@ -81,6 +84,97 @@ dismiss() {
 }
 
 expect 10 '.watcher == "running" and .prompts == [] and .complete != false' "it looks, and nothing is open"
+
+# --- Behind a lock that only a password ends ---
+
+clock() { perl -MTime::HiRes=time -e 'printf "%.2f", time'; }
+after() { perl -e 'printf "%.1f", $ARGV[1] - $ARGV[0]' "$1" "$2"; }
+window_of() { windows --json | jq -e --arg id "$1" 'any(.[]; .bundleID == $id)' >/dev/null; }
+told_since() { # TIME JQ_CONDITION: when the first such snapshot came to the client
+    jq -nr --argjson since "$1" "first(inputs | select(.at >= \$since and (.data | $2)) | .at) // \"never\"" "$out/arrivals.jsonl"
+}
+state_is() { # WHEN: recorded, not judged
+    last '{complete, reason, watcher, prompts: (.prompts | length)}' | jq -c --arg when "$1" '{when: $when} + .' | tee -a "$out/states.jsonl"
+}
+raise() { # WHAT OWNER JQ_CONDITION COMMAND...
+    local what=$1 owner=$2 condition=$3 since shown
+    shift 3
+    since=$(clock)
+    start "$@"
+    wait_for 30 window_of "$owner" || fail "no window: $what"
+    shown=$(clock)
+    expect 30 "$condition" "$what"
+    sleep 0.5 # for its line in arrivals.jsonl
+    say "$what, in seconds after the request was started: window seen $(after "$since" "$shown"), first told $(after "$since" \
+        "$(told_since "$since" "any(.prompts[]; .firstSeenAt != null and (.kind != \"camera\" or \"$what\" == \"camera\"))")"), named $(after "$since" "$(told_since "$since" "$condition")")"
+}
+lock_part() {
+    local center=com.apple.UserNotificationCenter warning=com.apple.accessibility.universalAccessAuthWarn
+    local camera='any(.prompts[]; .kind == "camera" and .confidence == "certain" and .permission == "kTCCServiceCamera" and .appName == "PromptLab")'
+    local id since old
+    # shellcheck disable=SC2016  # Perl's
+    start /bin/bash -c 'tail -n +1 -F "$0" | perl -MTime::HiRes=time -ne "BEGIN { \$| = 1 } s/^\{/sprintf(q({\"at\":%.2f,), time)/e; print" >"$1"' \
+        "$snapshots" "$out/arrivals.jsonl"
+    wait_for 10 test -s "$out/arrivals.jsonl" || fail "no arrivals"
+
+    raise "camera" "$center" "(.prompts | length) == 1 and $camera" scripts/guest/promptlab.sh camera
+    id=$(last '.prompts[0].id')
+    state_is "a camera prompt, not locked"
+    since=$(clock)
+    lock_screen
+    sleep 15 # longer than the 10 seconds in which promptwatch distrusts the list
+    expect 1 "(.prompts | length) == 1 and .prompts[0].id == $id and $camera" "1. the same camera prompt, locked"
+    [[ $(told_since "$since" '.prompts == []') == never ]] || fail "it left the list for a moment"
+    state_is "locked, display on or off by itself"
+    display_off
+    sleep 12
+    expect 1 "(.prompts | length) == 1 and .prompts[0].id == $id and $camera" "1. the same camera prompt, display off"
+    state_is "locked, display off"
+
+    raise "2. accessibility behind the lock" "$warning" "(.prompts | length) == 2 and $camera and any(.prompts[]; .kind == \"accessibility\"
+        and .confidence == \"certain\" and .permission == \"kTCCServiceAccessibility\" and .appName == \"PromptLab\" and .origin == \"otherApp\")" \
+        scripts/guest/promptlab.sh accessibility stay
+    state_is "locked, a second prompt"
+    since=$(clock)
+    pkill -9 -x universalAccessAuthWarn
+    expect 20 "(.prompts | length) == 1 and .prompts[0].id == $id" "3. accessibility has left, the camera stays"
+    sleep 0.5
+    say "3. told $(after "$since" "$(told_since "$since" '.prompts | length == 1')") s after its end"
+    since=$(clock)
+    pkill -9 -x UserNotificationCenter
+    expect 20 '.prompts == []' "3. the camera has left too"
+    sleep 0.5
+    say "3. told $(after "$since" "$(told_since "$since" '.prompts == []')") s after its end"
+    state_is "locked, nothing open"
+
+    raise "2. folder in a terminal behind the lock" "$center" '(.prompts | length) == 1 and (.prompts[0] | .kind == "folder"
+        and .confidence == "certain" and .permission == "kTCCServiceSystemPolicyDesktopFolder" and .programName == "ls"
+        and .source == "terminal" and .origin == "thisServer" and (.terminalID | type == "string"))' \
+        /usr/bin/expect -f "$out/terminal.exp" -- "$belfry" attach --new --host joint -- /bin/ls "$HOME/Desktop"
+    id=$(last '.prompts[0].id')
+
+    # Belfry's own promptwatch starts again behind the lock. The one beside it goes on.
+    old=$(pgrep -x promptwatch | grep -vx "$(cat "$out/watch/pid")")
+    [[ $old =~ ^[0-9]+$ ]] || fail "which promptwatch is Belfry's? $old"
+    kill -9 "$old"
+    # shellcheck disable=SC2329  # wait_for calls it
+    replaced() { pgrep -x promptwatch | grep -vx "$(cat "$out/watch/pid")" | grep -qvx "$old"; }
+    wait_for 60 replaced || fail "Belfry did not start promptwatch again"
+    expect 30 '.watcher == "running" and .complete == false and (.prompts | length) == 1 and .prompts[0].kind == "folder"' "4. promptwatch started behind the lock"
+    state_is "locked, promptwatch started again"
+    has_shield || fail "the display came on"
+    is_locked || fail "the lock is gone"
+    end_prompts
+    expect 20 '.prompts == []' "3. the folder has left"
+    state_is "locked, started again, nothing open"
+    say "all seen behind the lock; see states.jsonl for how the list was marked"
+}
+if [[ ${1-} == lock ]]; then
+    lock_part
+    exit
+fi
+
+# --- Every kind ---
 
 start scripts/guest/promptlab.sh camera
 expect 30 '.prompts | length == 1 and (.[0] | .kind == "camera" and .confidence == "certain"

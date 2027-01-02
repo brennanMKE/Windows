@@ -1,0 +1,6 @@
+# Belfry tells its client of prompts behind a locked screen, raised before the lock and
+# after it, with the display off. Its programs: scripts/verify.sh --with FOLDER.
+test: scripts/guest/belfry.sh lock
+within: 400
+sip: yes
+fresh-clone: yes
