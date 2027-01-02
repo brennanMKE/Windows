@@ -1,8 +1,8 @@
 class WindowsCli < Formula
   desc "List macOS windows and tell when a permission prompt is waiting"
   homepage "https://github.com/brennanMKE/Windows"
-  url "https://github.com/brennanMKE/Windows/archive/refs/tags/1.1.1.tar.gz"
-  sha256 "21f21d3e027a6a1644ba1ba2b7a3935727a0a121bf0b102292d155f4c4fc0678"
+  url "https://github.com/brennanMKE/Windows/archive/refs/tags/1.2.0.tar.gz"
+  sha256 "95a5f1834906dc769486afd257bc91439a0004ddd5c80cb110a5caeec75f3736"
   license "MIT"
 
   depends_on macos: :tahoe

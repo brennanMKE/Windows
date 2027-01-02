@@ -429,6 +429,16 @@ import WindowKit
         #expect(reader.isReady && reader.isComplete)
     }
 
+    @Test func theSampleEventsForNewKindsFitTheFormat() throws {
+        var reader = EventReader(), sizes: [Int] = []
+        for line in try lines("0040/sample-events-kinds.jsonl") {
+            try reader.read(line)
+            sizes.append(reader.open.count)
+        }
+        #expect(sizes == [0, 1, 1, 0, 1, 1, 0])
+        #expect(reader.isReady && reader.isComplete)
+    }
+
     /// The same steps, without the names of programs, give the same events in the same order.
     @Test func theSampleEventsForSessionsAreInTheOrderOfTheTool() throws {
         let next = window(id: 9, pid: 200, bundleID: "com.apple.SecurityAgent", layer: 1000)
