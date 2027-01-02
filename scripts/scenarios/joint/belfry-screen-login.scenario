@@ -1,0 +1,6 @@
+# Belfry's helper for pictures with the login window in front.
+# Needs its belfry-screen: scripts/verify.sh --with FOLDER. Issue 0039.
+test: scripts/guest/belfry-screen.sh login
+within: 120
+sip: yes
+fresh-clone: yes

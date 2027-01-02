@@ -1,0 +1,6 @@
+# What Belfry's helper for pictures says of each state of the screen, and without the permission.
+# Needs its belfry-screen: scripts/verify.sh --with FOLDER. Issue 0039.
+test: scripts/guest/belfry-screen.sh states
+within: 400
+sip: yes
+fresh-clone: yes

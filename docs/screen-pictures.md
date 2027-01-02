@@ -58,6 +58,29 @@ A display of 3200 × 2000 pixels showed made-up words in four sizes. 22 and 26 p
 - **For a display without Retina,** small text is lost by making the picture smaller, and not by the format.
 - **HEIC reads better at the same size,** and only HEIC keeps 3200 × 2000 within 300 KB.
 
+## Belfry's helper
+
+`belfry-screen` of Belfry's issue 0282, a debug build with SHA-256 `df249f7e…`, on macOS 26.6.2. Each answer is from one run, and the costs from three.
+
+| State | It says | A file |
+|---|---|---|
+| Unlocked, also with a camera prompt, whose text can be read | `ok` | yes |
+| The same screen again, with `--if-not` and the hash | `unchanged` | no |
+| Display off | `asleep`, and the display stays off | no |
+| Locked, display on | `locked` | no |
+| Login window in front | `locked` | no |
+| Screen saver, which also locked the screen | `locked` | no |
+| Without the permission, started by launchd | `noPermission`. No dialog, while the stand-in started the same way raised one | no |
+
+| Box and format | Picture | Bytes | Seconds | Processor | Peak memory |
+|---|---|---|---|---|---|
+| 1600 × 1000 HEIC | the same | 134 KB | 0.18 to 0.37 | 0.05 to 0.08 s | 24 MB |
+| 1600 × 1000 JPEG | the same | 117 KB | 0.13 to 0.17 | 0.05 s | 18 MB |
+| 3200 × 2000 HEIC | the same, but blocky | 108 KB | 0.32 to 0.37 | 0.11 to 0.12 s | 71 MB |
+| 3200 × 2000 JPEG | 1600 × 1000 | 128 KB | 0.21 to 0.25 | 0.13 s | 55 MB |
+
+The first picture in a new clone took 0.6 to 2.3 s. Not tried with the helper: prompts other than the camera's, a screen saver without a lock, several displays.
+
 ## Not tested
 
 macOS 27, two displays or none, an unlock with a password, another user's session in front, and real hardware. Belfry's helper itself.

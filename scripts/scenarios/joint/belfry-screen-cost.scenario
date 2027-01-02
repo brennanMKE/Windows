@@ -1,0 +1,7 @@
+# What a picture by Belfry's helper costs.
+# Needs its belfry-screen: scripts/verify.sh --with FOLDER. Issue 0039.
+test: scripts/guest/belfry-screen.sh cost
+within: 300
+sip: yes
+fresh-clone: yes
+display: 3200x2000
