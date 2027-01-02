@@ -85,6 +85,19 @@ import Testing
         #expect(PromptLog.openRequests(in: [line]).map(\.accessing?.pid) == [10])
     }
 
+    /// WindowServer checks the program as well, and that line can come between.
+    @Test func anothersCheckDoesNotReplaceTheProgramsOwn() throws {
+        let host = Self.tccd("Host", 5, role: "responsible="), tool = Self.tccd("tool", 400, role: "accessing=")
+        let found = requests([
+            ("tccd", 1, Self.attribution("10.1", host, tool, Self.tccd("tool", 400, role: "requesting="))),
+            ("tccd", 2, Self.attribution("19.7", host, tool, Self.tccd("WindowServer", 19, role: "requesting="))),
+            ("tool", 1, Self.warning),
+        ])
+        #expect(found.map(\.kind) == [.accessibility])
+        #expect(found.map(\.requesting?.pid) == [400])
+        #expect(found.map(\.responsible?.pid) == [5])
+    }
+
     static let warning = "[0x1] activating connection: mach=true listener=false peer=false name=com.apple.universalaccessAuthWarn"
     static func context(_ id: String, _ service: String, preflight: String = "no") -> String {
         "AUTHREQ_CTX: msgID=\(id), function=<private>, service=\(service), preflight=\(preflight), query=1, client_dict=(null), daemon_dict=<private>"

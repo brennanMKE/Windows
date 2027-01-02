@@ -94,7 +94,7 @@ struct PromptLog {
     /// Whose privacy prompt is on the screen, for each tccd.
     private var current: [Int32: String] = [:]
     private var attributions: [String: Attribution] = [:]
-    /// The last attribution of any request, by the process that asked.
+    /// The last attribution of any request, by the process that asked. One that it asked for itself comes first.
     private var askers: [Int32: Attribution] = [:]
     /// The privacy request that a thread of tccd works on.
     private var threads: [String: String] = [:]
@@ -168,7 +168,11 @@ struct PromptLog {
         if let match = message.prefixMatch(of: patterns.attribution) {
             guard let attribution = attribution(message) else { return }
             attributions[key(match.1)] = attribution
-            if let pid = (attribution.accessing ?? attribution.requesting)?.pid { askers[pid] = attribution }
+            if let pid = (attribution.accessing ?? attribution.requesting)?.pid {
+                // WindowServer can check the same program a moment later. Its own check counts.
+                func isOwn(_ attribution: Attribution?) -> Bool { attribution?.requesting?.pid == pid }
+                if isOwn(attribution) || !isOwn(askers[pid]) { askers[pid] = attribution }
+            }
         } else if let match = message.prefixMatch(of: patterns.context) {
             checks[thread] = (key(match.1), String(match.2))
         } else if let match = message.prefixMatch(of: patterns.prompting) {
